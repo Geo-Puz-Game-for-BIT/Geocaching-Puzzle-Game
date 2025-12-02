@@ -16,11 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.produceState
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,8 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -49,7 +42,7 @@ import kotlin.math.sin
 
 /**
  * 登录/注册页场景：SVG 矢量风格背景 + 原地持续跳动的绿色小青蛙
- * （设计参考 `design/preview/login-cat.html` 的 p5.js 实现）。
+ * （p5.js 预览见 `design/preview/login-cat.html`，Q版圆润手绘）。
  * 点击青蛙弹出三句随机气泡（呱~ / 快登录吧~ / 一起寻宝吧~）并播放轻快「呱」声。
  * 只占标题上方独立区域，不与头方框重叠。零新增依赖。
  */
@@ -79,15 +72,6 @@ fun FrogOnPath(
         }
     }
     val sound = remember { LazyRibbit(context) }
-    // 原参考图抠图（assets/frog_ref.png）：异步加载，失败则回退到手绘青蛙
-    val frogImage by produceState<ImageBitmap?>(initialValue = null, context) {
-        value = withContext(Dispatchers.IO) {
-            runCatching {
-                android.graphics.BitmapFactory.decodeStream(context.assets.open("frog_ref.png"))?.asImageBitmap()
-            }.getOrNull()
-        }
-    }
-
     // 青蛙当前位置（原地，y 随跳跃起伏）
     val hop = abs(sin(hopProgress * Math.PI.toFloat())) * 16f
 
@@ -140,20 +124,7 @@ fun FrogOnPath(
             // 青蛙（原地跳）
             val frogX = w * 0.5f
             val frogY = h * 0.79f - hop * s
-            if (frogImage != null) {
-                // 原图 986x582 → 显示宽约 168dp 等比高
-                val fw = 168f * s / (w / 1080f)
-                val fh = fw * 582f / 986f
-                drawImage(
-                    image = frogImage!!,
-                    srcOffset = IntOffset.Zero,
-                    srcSize = IntSize(frogImage!!.width, frogImage!!.height),
-                    dstOffset = IntOffset((frogX - fw / 2f).toInt(), (frogY - fh + 10f * s).toInt()),
-                    dstSize = IntSize(fw.toInt(), fh.toInt()),
-                )
-            } else {
-                drawFrog(this, frogX, frogY, s, 1f - hop * 0.012f)
-            }
+            drawFrog(this, frogX, frogY, s, 1f - hop * 0.012f)
 
             bubble?.let { msg ->
                 val style = TextStyle(fontSize = 13.sp, color = OnPrimaryContainer, fontWeight = FontWeight.Medium)
