@@ -38,4 +38,36 @@ assert(
   'OpenAPI must require four fragments per section',
 );
 
+const username = openApi.components.schemas.Username;
+assert(
+  username.pattern === '^[A-Za-z][A-Za-z0-9_]{2,19}$',
+  'OpenAPI must freeze the confirmed username pattern',
+);
+assert(username['x-decision-status'] === 'confirmed', 'OpenAPI username decision must be confirmed');
+
+const authData = openApi.components.schemas.AuthResponse.properties.data;
+assert(authData.required.includes('token'), 'AuthResponse must require a session token');
+assert(
+  authData.properties.token.writeOnly !== true,
+  'AuthResponse token must be returned in successful responses',
+);
+assert(
+  openApi.components.schemas.Password.writeOnly === true,
+  'Password must remain write-only',
+);
+
+const progress = openApi.components.schemas.ProgressData;
+const progressPoint = progress.properties.explorationCenters.items.properties.point;
+assert(
+  progress.required.includes('nextCursor') &&
+    progressPoint.required?.includes('latitude') &&
+    progressPoint.required?.includes('longitude'),
+  'ProgressData must expose paged exploration centers with nested points',
+);
+assert(
+  progress.properties.puzzleSummaries.minItems === 1 &&
+    progress.properties.puzzleSummaries.maxItems === 1,
+  'ProgressData must expose exactly one canonical puzzle summary',
+);
+
 console.log('OpenAPI contract and canonical campus fixture are valid.');

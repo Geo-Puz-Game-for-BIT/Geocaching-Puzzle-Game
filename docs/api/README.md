@@ -1,9 +1,9 @@
 # API 契约
 
-第 1 周客户端与云端共同遵守的 HTTP 契约。
+Android 客户端与云端共同遵守的 HTTP 契约。
 
 - 负责人：张博淳（D）
-- 契约版本：`1.1.0-poc`
+- 契约版本：`1.3.0-poc`
 - 正式契约：[openapi.yaml](./openapi.yaml)
 - 服务端实现：`cloudbase/functions/api/`
 - 客户端调用方：B 的地图与主流程、C 的相机与上传流程
@@ -27,3 +27,17 @@
 当前开发坐标均为 `coordinateVerified=false`。正式开放打卡前必须完成实地核验。
 
 修改契约前先提交 `[S1][Contract]` Issue，并通知 B、C、D、E；涉及 UI 时同时通知 A。
+
+## P1 账号与在线进度
+
+P1 新增以下契约：
+
+- `POST /auth/register`
+- `POST /auth/login`
+- `GET /auth/session`
+- `POST /auth/logout`
+- `GET /progress`
+
+账号契约使用 OpenAPI 3.1，`AuthResponse.data.token` 是登录和注册成功响应中的必填值；`Password` 仍为 `writeOnly`。`/progress` 只返回探索中心分页、已完成地标和固定结构的拼图摘要，完整拼图继续使用 `GET /puzzles/{puzzleId}`。
+
+响应失败不得被解释为零进度。只有成功 `200` 才能建立空页或空集合；拼图详情失败可重试，且不得由客户端自行发奖。
