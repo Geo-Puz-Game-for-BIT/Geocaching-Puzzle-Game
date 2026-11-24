@@ -59,3 +59,31 @@ F02 的模式和启动校验行为已写入 ADR，仍需 E 在正式回执中登
 ## 尚未进入实现
 
 服务端账号表、`user_sessions`、认证处理程序、`/progress` 实现和 A 的 `20261121103000` 迁移尚未合并。当前分支只完成契约和设计基线，不包含可部署的账号功能。
+
+## Android AccountState
+
+分支：`feat/account-state-p1`
+
+提交：`9944c7f`
+
+基线：`integration/e2e-658a46b@c6ad301`
+
+```text
+gradlew.bat :app:testDebugUnitTest
+```
+
+结果：通过，包含 5 个 `AccountStateStoreTest` 场景以及现有 Android 单元测试。
+
+```text
+gradlew.bat :app:lintDebug --rerun-tasks
+```
+
+结果：通过。
+
+已覆盖：
+
+- 网络失败不撤销会话。
+- 明确失效只触发一次状态转换和一次世代递增。
+- 账号切换后旧请求上下文失效。
+- 退出待确认期间锁定并禁止新账号登录。
+- 未验证离线会话只能读取本人缓存，不能发送受保护请求。

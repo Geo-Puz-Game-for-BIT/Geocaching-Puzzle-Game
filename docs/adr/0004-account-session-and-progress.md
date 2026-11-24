@@ -90,6 +90,8 @@ D 提供统一状态协议和参考状态机。B 消费状态并接线页面，C
 - `invalidationReason`
 - `logoutPhase`
 
+`cacheAccess` 的取值为 `NONE`、`READ_OWN` 或 `READ_OWN_RESULT`。`READ_OWN_RESULT` 只允许退出待确认期间读取原账号的受控封存或结果证据。
+
 `sessionId` 是服务端签发的会话版本。`sessionEpoch` 是客户端单调值，在登录、会话替换、退出和账户切换时递增。
 
 允许的公开状态：
