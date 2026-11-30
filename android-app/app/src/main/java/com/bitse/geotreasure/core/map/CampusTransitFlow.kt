@@ -5,7 +5,11 @@ import com.bitse.geotreasure.core.model.*
 import kotlinx.datetime.Instant
 
 /** One campus-side entrance of a shared road. Each physical gate can have multiple sides. */
-data class CampusPortal(val id: String, val zone: CampusZone, val side: List<GeoPoint>)
+data class CampusPortal(val id: String, val zone: CampusZone, val side: List<GeoPoint>, val minInteriorDepthMeters: Double = 0.0) {
+    init { require(id.isNotBlank() && minInteriorDepthMeters.isFinite() && minInteriorDepthMeters >= 0) }
+    fun matches(point: GeoPoint, layout: CampusMapLayout) = contains(side, point) &&
+        layout.roomAt(point) == zone && distanceToEdge(layout.outlineFor(zone), point) >= minInteriorDepthMeters
+}
 /** Explicitly reviewed connected walking area, possibly a union of several polygons.
  * Outside roads are transit only; they are not a task campus or an exploration grant.
  */
@@ -60,7 +64,7 @@ object CampusTransitFlow {
         val current = state.room ?: return CampusMapFlow.update(state, sample, now, layout)
         val journey = state.journey
         if (journey == null) {
-            val entries = layout.passages.flatMap { passage -> passage.portals.filter { it.zone == current && contains(it.side, sample.point) }.map { passage to it } }
+            val entries = layout.passages.flatMap { passage -> passage.portals.filter { it.zone == current && it.matches(sample.point, layout) }.map { passage to it } }
             if (entries.size > 1) return CampusMapUpdate(clear())
             val entry = entries.singleOrNull()
             if (entry != null) return CampusMapUpdate(clear().copy(armedDoorId = entry.second.id,
@@ -75,7 +79,7 @@ object CampusTransitFlow {
             12.0 * gap / 1000 + sample.accuracyMeters + journey.lastSample.accuracyMeters) return CampusMapUpdate(clear())
         val entry = passage.portals.single { it.id == journey.entryPortalId }
         val onEntry = contains(entry.side, sample.point)
-        val exit = passage.portals.filter { it.id != entry.id && contains(it.side, sample.point) }
+        val exit = passage.portals.filter { it.id != entry.id && it.matches(sample.point, layout) }
             .singleOrNull() // ambiguous overlapping doors cannot confirm an exit
         if (!passage.containsPoint(sample.point) && !onEntry && exit == null)
             return CampusMapUpdate(clear(CampusBoundaryWarning.OUTSIDE_WITHOUT_GATE))

@@ -1,0 +1,131 @@
+{
+  "networks": {
+    "internal": {
+      "exactComponents": [
+        [
+          "door_north_east_1:corridor",
+          "door_north_east_2:corridor",
+          "inpath_northeast_N",
+          "inpath_northeast_S"
+        ],
+        [
+          "door_north_east_3:corridor"
+        ]
+      ],
+      "boundaryToleranceMeters": 0.5,
+      "toleranceConnected": true,
+      "links": [
+        {
+          "from": "inpath_northeast_N",
+          "to": "inpath_northeast_S",
+          "gapMeters": 27.758
+        },
+        {
+          "from": "inpath_northeast_N",
+          "to": "door_north_east_1:corridor",
+          "gapMeters": 0.0
+        },
+        {
+          "from": "inpath_northeast_N",
+          "to": "door_north_east_2:corridor",
+          "gapMeters": 0.0
+        },
+        {
+          "from": "inpath_northeast_N",
+          "to": "door_north_east_3:corridor",
+          "gapMeters": 232.118
+        },
+        {
+          "from": "inpath_northeast_S",
+          "to": "door_north_east_1:corridor",
+          "gapMeters": 0.0
+        },
+        {
+          "from": "inpath_northeast_S",
+          "to": "door_north_east_2:corridor",
+          "gapMeters": 291.105
+        },
+        {
+          "from": "inpath_northeast_S",
+          "to": "door_north_east_3:corridor",
+          "gapMeters": 0.2
+        },
+        {
+          "from": "door_north_east_1:corridor",
+          "to": "door_north_east_2:corridor",
+          "gapMeters": 261.472
+        },
+        {
+          "from": "door_north_east_1:corridor",
+          "to": "door_north_east_3:corridor",
+          "gapMeters": 202.755
+        },
+        {
+          "from": "door_north_east_2:corridor",
+          "to": "door_north_east_3:corridor",
+          "gapMeters": 495.455
+        }
+      ]
+    },
+    "external": {
+      "exactComponents": [
+        [
+          "door_east",
+          "door_north_south:corridor",
+          "outpath_east"
+        ]
+      ],
+      "boundaryToleranceMeters": 0.5,
+      "toleranceConnected": true,
+      "links": [
+        {
+          "from": "outpath_east",
+          "to": "door_east",
+          "gapMeters": 0.0
+        },
+        {
+          "from": "outpath_east",
+          "to": "door_north_south:corridor",
+          "gapMeters": 0.0
+        },
+        {
+          "from": "door_east",
+          "to": "door_north_south:corridor",
+          "gapMeters": 382.779
+        }
+      ]
+    }
+  },
+  "doorSideGaps": {
+    "door_north_south": [
+      0.0,
+      0.0
+    ],
+    "flyover_north_south": [
+      0.0,
+      0.0
+    ],
+    "door_north_east_1": [
+      0.0,
+      0.0
+    ],
+    "door_north_east_2": [
+      0.0,
+      0.0
+    ],
+    "door_north_east_3": [
+      0.0,
+      0.0
+    ]
+  },
+  "invalid": [],
+  "eastBoundary": {
+    "insideType": "Polygon",
+    "outsideType": "Polygon",
+    "insideAreaMeters2": 213.5,
+    "outsideAreaMeters2": 116.84,
+    "crossingLengthMeters": 24.01,
+    "manualInsideOutsideCampusMeters2": 0.0,
+    "manualOutsideInsideCampusMeters2": 0.0
+  }
+}
