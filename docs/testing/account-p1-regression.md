@@ -3,6 +3,7 @@
 日期：2026-11-30  
 工作区：`D:\BIT\软件工程\.tmp\account-p1-implementation`  
 分支：`feat/account-p1-implementation`
+实现提交：`cc3a3e24f770a0a0c5879ac61e325cf40f21abf9`
 
 ## 已验证
 
@@ -59,6 +60,12 @@ git diff --check
 - 旧 APK 在 HYBRID 下的实机回归。
 - ACCOUNT 模式切换与回退。
 - Android 账号页面、持久化和 C `AccountSession` 接线。
+
+独立客户端桥接分支 `feat/account-session-bridge@1c14696a4907030a2fd808cde6e85372cba13fba`
+已完成 `AccountStateSessionBridge` 并通过：
+
+- Android 21 个测试类、148 个测试，0 失败、0 错误、0 跳过；
+- `lintDebug --rerun-tasks` 通过。
 
 本机未配置可用 PostgreSQL/Docker，且没有已授权公共环境部署凭据。以下命令需要在具备测试数据库的环境中执行：
 

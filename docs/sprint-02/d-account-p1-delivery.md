@@ -2,7 +2,11 @@
 
 日期：2026-11-30  
 分支：`feat/account-p1-implementation`  
+实现提交：`cc3a3e24f770a0a0c5879ac61e325cf40f21abf9`  
 基线：`feat/account-p1-contract@2c2705b`
+
+客户端桥接分支：`feat/account-session-bridge`  
+客户端桥接提交：`1c14696a4907030a2fd808cde6e85372cba13fba`
 
 ## 本次完成
 
@@ -56,6 +60,7 @@
 - 新增账号真实 PostgreSQL 集成测试，默认在无 `RUN_DATABASE_INTEGRATION=1` 时跳过。
 - 新增 Bruno 注册、登录、会话、进度和登出请求模板。
 - 新增 C↔D1 状态映射文档。
+- 独立客户端桥接分支通过 Android 148 个单元测试和 `lintDebug`。
 
 ## 当前验证结果
 
