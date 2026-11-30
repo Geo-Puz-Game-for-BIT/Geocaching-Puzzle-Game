@@ -246,7 +246,7 @@ private fun validateOutline(outline: List<GeoPoint>) {
     require(abs(twiceArea) > 0.2) { "Campus map outline must enclose an area" }
 }
 
-private fun contains(outline: List<GeoPoint>, point: GeoPoint): Boolean {
+internal fun contains(outline: List<GeoPoint>, point: GeoPoint): Boolean {
     if (!point.isValid()) return false
     if (distanceToEdge(outline, point) <= 0.5) return true
     val origin = outline.first()
@@ -266,7 +266,7 @@ private fun contains(outline: List<GeoPoint>, point: GeoPoint): Boolean {
     return inside
 }
 
-private fun distanceToEdge(outline: List<GeoPoint>, point: GeoPoint): Double {
+internal fun distanceToEdge(outline: List<GeoPoint>, point: GeoPoint): Double {
     val origin = outline.first()
     val vertices = outline.map { localOffsetMeters(origin, it) }
     val target = localOffsetMeters(origin, point)
