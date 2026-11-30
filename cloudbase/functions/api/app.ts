@@ -1,14 +1,33 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 
-import { requireUserId } from "./auth.ts";
+import {
+  authenticateRequest,
+  extractBearerToken,
+  isConfiguredDemoToken,
+  requireAccountPrincipal,
+} from "./auth.ts";
+import { assertAuthModeConfiguration, readAuthMode } from "./config.ts";
 import { ApiError } from "./errors.ts";
+import {
+  loginAccount,
+  logoutCurrentToken,
+  registerAccount,
+} from "./handlers/accounts.ts";
 import { healthHandler } from "./handlers/health.ts";
 import { createCheckInChallenge } from "./handlers/challenges.ts";
 import { queryCheckInAttempt, submitCheckIn } from "./handlers/checkins.ts";
 import { listNearbyLandmarks } from "./handlers/landmarks.ts";
 import { deleteCheckInPhoto, storeCheckInPhoto } from "./handlers/photos.ts";
 import { getPuzzleProgress } from "./handlers/puzzles.ts";
-import { getRequestId, readJsonBody, sendJson, statusForErrorCode, toApiError } from "./http.ts";
+import { getProgress } from "./handlers/progress.ts";
+import {
+  getRequestId,
+  readJsonBody,
+  sendJson,
+  sendNoContent,
+  statusForErrorCode,
+  toApiError,
+} from "./http.ts";
 
 function optionalNumber(value: string | null): number | undefined {
   if (value === null || value === "") {
@@ -41,7 +60,90 @@ async function handleRequest(request: IncomingMessage, response: ServerResponse)
       return;
     }
 
-    const userId = requireUserId(request);
+    if (pathname === "/api/v1/auth/register") {
+      if (request.method !== "POST") {
+        response.writeHead(405, { Allow: "POST" });
+        response.end("Method Not Allowed");
+        return;
+      }
+      const data = await registerAccount(await readJsonBody(request));
+      sendJson(response, 201, requestId, { requestId, data });
+      return;
+    }
+
+    if (pathname === "/api/v1/auth/login") {
+      if (request.method !== "POST") {
+        response.writeHead(405, { Allow: "POST" });
+        response.end("Method Not Allowed");
+        return;
+      }
+      const data = await loginAccount(await readJsonBody(request));
+      sendJson(response, 200, requestId, { requestId, data });
+      return;
+    }
+
+    if (pathname === "/api/v1/auth/logout") {
+      if (request.method !== "POST") {
+        response.writeHead(405, { Allow: "POST" });
+        response.end("Method Not Allowed");
+        return;
+      }
+      const token = extractBearerToken(
+        typeof request.headers.authorization === "string"
+          ? request.headers.authorization
+          : undefined,
+      );
+      if (readAuthMode() === "DEMO" || isConfiguredDemoToken(token)) {
+        throw new ApiError(
+          "AUTH_DEMO_DISABLED",
+          "This operation requires a real account session",
+        );
+      }
+      await logoutCurrentToken(token);
+      sendNoContent(response, requestId);
+      return;
+    }
+
+    const principal = await authenticateRequest(request);
+    if (pathname === "/api/v1/auth/session") {
+      if (request.method !== "GET") {
+        response.writeHead(405, { Allow: "GET" });
+        response.end("Method Not Allowed");
+        return;
+      }
+      const account = requireAccountPrincipal(principal);
+      sendJson(response, 200, requestId, {
+        requestId,
+        data: {
+          session: {
+            id: account.sessionId,
+            issuedAt: account.issuedAt,
+          },
+          user: account.account,
+        },
+      });
+      return;
+    }
+
+    if (pathname === "/api/v1/progress") {
+      if (request.method !== "GET") {
+        response.writeHead(405, { Allow: "GET" });
+        response.end("Method Not Allowed");
+        return;
+      }
+      const account = requireAccountPrincipal(principal);
+      const cursor = url.searchParams.get("cursor");
+      const rawLimit = url.searchParams.get("limit");
+      const limit = rawLimit === null ? 100 : Number(rawLimit);
+      const data = await getProgress(account.userId, {
+        cursor: cursor === null || cursor === "" ? null : cursor,
+        limit,
+      });
+      sendJson(response, 200, requestId, { requestId, data });
+      return;
+    }
+
+    const userId = principal.userId;
 
     if (pathname === "/api/v1/landmarks") {
       if (request.method !== "GET") {
@@ -176,6 +278,7 @@ async function handleRequest(request: IncomingMessage, response: ServerResponse)
 }
 
 export function createApp() {
+  assertAuthModeConfiguration();
   return createServer((request, response) => {
     void handleRequest(request, response);
   });

@@ -41,3 +41,14 @@ P1 新增以下契约：
 账号契约使用 OpenAPI 3.1，`AuthResponse.data.token` 是登录和注册成功响应中的必填值；`Password` 仍为 `writeOnly`。`/progress` 只返回探索中心分页、已完成地标和固定结构的拼图摘要，完整拼图继续使用 `GET /puzzles/{puzzleId}`。
 
 响应失败不得被解释为零进度。只有成功 `200` 才能建立空页或空集合；拼图详情失败可重试，且不得由客户端自行发奖。
+
+服务端实现分支为 `feat/account-p1-implementation`，包含：
+
+- 真实账号注册、登录、会话校验和幂等登出；
+- 单账号单有效会话及会话替换原因；
+- 账号级探索中心分页和拼图摘要；
+- `DEMO`、`HYBRID`、`ACCOUNT` 三种认证模式。
+
+部署必须显式配置 `AUTH_MODE` 和 `SESSION_TOKEN_PEPPER`。灰度阶段使用 `HYBRID`；切换 `ACCOUNT` 前必须先完成旧 APK、双账号和回退验证。当前实现通过本地测试和云函数构建，不代表公共环境已经部署。
+
+C↔D1 客户端状态映射见 [account-session-d1-mapping.md](./account-session-d1-mapping.md)。
