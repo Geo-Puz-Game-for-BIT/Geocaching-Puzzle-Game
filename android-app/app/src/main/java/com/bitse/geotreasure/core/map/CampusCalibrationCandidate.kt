@@ -23,9 +23,9 @@ data class CampusCalibrationCandidate(
             campus.map { CampusMapRoom(it.zone!!, it.outline, assetKeys.getValue(it.zone)) }, doors)
         for (room in layout.rooms) require(room.outline.all { contains(layout.schoolOutline, it) }) { "Campus vertices must fall in school outline" }
         for (door in doors) {
-            require(door.firstSide.all { contains(layout.outlineFor(door.firstZone), it) }) { "First side lies outside its campus" }
-            require(door.secondSide.all { contains(layout.outlineFor(door.secondZone), it) }) { "Second side lies outside its campus" }
-            require((door.firstSide + door.secondSide).all { contains(door.transitOutline, it) }) { "Transit corridor must cover both side detection regions" }
+            require(outlinesIntersect(door.firstSide, layout.outlineFor(door.firstZone))) { "First side does not touch its campus" }
+            require(outlinesIntersect(door.secondSide, layout.outlineFor(door.secondZone))) { "Second side does not touch its campus" }
+            require(outlinesIntersect(door.firstSide, door.transitOutline) && outlinesIntersect(door.secondSide, door.transitOutline)) { "Transit corridor must touch both side detection regions" }
         }
         return layout
     }

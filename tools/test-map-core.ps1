@@ -26,6 +26,7 @@ $sourceRoot = Join-Path $repoRoot 'android-app\app\src'
 $files = @('main\java\com\bitse\geotreasure\core\model\DomainModels.kt',
     'main\java\com\bitse\geotreasure\core\location\GeoMath.kt',
     'main\java\com\bitse\geotreasure\core\map\CampusMapFlow.kt',
+    'main\java\com\bitse\geotreasure\core\map\CampusTransitFlow.kt',
     'main\java\com\bitse\geotreasure\core\map\VectorMapProjection.kt',
     'main\java\com\bitse\geotreasure\core\map\MapExperienceController.kt',
     'main\java\com\bitse\geotreasure\core\map\MapProgressSession.kt',
@@ -33,9 +34,10 @@ $files = @('main\java\com\bitse\geotreasure\core\model\DomainModels.kt',
     'test\java\com\bitse\geotreasure\core\map\CampusMapFlowTest.kt',
     'test\java\com\bitse\geotreasure\core\map\VectorMapProjectionTest.kt',
     'test\java\com\bitse\geotreasure\core\map\MapExperienceControllerTest.kt',
+    'test\java\com\bitse\geotreasure\core\map\CampusTransitFlowTest.kt',
     'test\java\com\bitse\geotreasure\core\map\MapProgressSessionTest.kt') | ForEach-Object { Join-Path $sourceRoot $_ }
 $output = Join-Path $env:TEMP ('pinji-map-core-' + [guid]::NewGuid().ToString('N') + '.jar')
 & $Java -cp $classPath org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 -classpath $classPath -d $output @files
 if ($LASTEXITCODE -ne 0) { throw 'Kotlin compilation failed' }
-& $Java -cp "$output;$classPath" org.junit.runner.JUnitCore com.bitse.geotreasure.core.map.CampusMapFlowTest com.bitse.geotreasure.core.map.VectorMapProjectionTest com.bitse.geotreasure.core.map.MapExperienceControllerTest com.bitse.geotreasure.core.map.MapProgressSessionTest
+& $Java -cp "$output;$classPath" org.junit.runner.JUnitCore com.bitse.geotreasure.core.map.CampusMapFlowTest com.bitse.geotreasure.core.map.VectorMapProjectionTest com.bitse.geotreasure.core.map.MapExperienceControllerTest com.bitse.geotreasure.core.map.MapProgressSessionTest com.bitse.geotreasure.core.map.CampusTransitFlowTest
 if ($LASTEXITCODE -ne 0) { throw 'Map core tests failed' }

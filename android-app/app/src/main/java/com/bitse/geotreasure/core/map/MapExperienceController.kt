@@ -157,10 +157,10 @@ class MapExperienceController(val layout: CampusMapLayout, val policy: MapExperi
                     val priorFixes = if (gap == null || gap > policy.recoveryGapMillis) 0 else s.recoveryFixes
                     val count = if (zone != null && zone == s.recoveryZone) priorFixes + 1 else if (zone != null) 1 else 0
                     s = s.copy(recovering = count < 2, recoveryZone = zone, recoveryFixes = count,
-                        roomFlow = if (count >= 2) CampusMapState(room = zone, viewMode = s.viewMode) else s.roomFlow.copy(armedDoorId = null, candidateRoom = null, candidateFixes = 0),
+                        roomFlow = if (count >= 2) CampusMapState(room = zone, viewMode = s.viewMode) else s.roomFlow.copy(armedDoorId = null, candidateRoom = null, candidateFixes = 0, journey = null),
                         gateAnimation = null)
                 } else {
-                    val update = CampusMapFlow.update(s.roomFlow, sample, now, layout)
+                    val update = CampusTransitFlow.update(s.roomFlow, sample, now, layout)
                     val event = update.transition
                     s = s.copy(roomFlow = update.state)
                     if (event != null) {
@@ -214,16 +214,18 @@ class MapExperienceController(val layout: CampusMapLayout, val policy: MapExperi
 
     private fun cancelCamera(s: MapExperienceState) = s.copy(revision = s.revision + 1, camera = null)
     private fun invalidateLocation(s: MapExperienceState) = cancelCamera(s.copy(locationUsable = false, idleDeadlineMillis = null,
-        gates = GatePresentation(), roomFlow = s.roomFlow.copy(armedDoorId = null, candidateRoom = null, candidateFixes = 0, candidateFixAt = null)))
+        gates = GatePresentation(), roomFlow = s.roomFlow.copy(armedDoorId = null, candidateRoom = null, candidateFixes = 0, candidateFixAt = null, journey = null)))
 
     private fun guidance(s: MapExperienceState): GatePresentation {
         val room = s.roomFlow.room ?: return GatePresentation()
         val point = s.reliableLocation?.point ?: return GatePresentation()
-        val visible = layout.doors.filter { it.sideFor(room) != null }.mapTo(mutableSetOf()) { it.id }
-        fun near(id: String, meters: Double) = layout.doors.firstOrNull { it.id == id }?.sideFor(room)?.let { contains(it, point) || distanceToEdge(it, point) <= meters } == true
+        val portalSides = layout.passages.flatMap { it.portals }.filter { it.zone == room }.associate { it.id to it.side }
+        val sides = layout.doors.mapNotNull { door -> door.sideFor(room)?.let { door.id to it } }.toMap() + portalSides
+        val visible = sides.keys
+        fun near(id: String, meters: Double) = sides[id]?.let { contains(it, point) || distanceToEdge(it, point) <= meters } == true
         val guiding = s.gates.guidingDoorId?.takeIf { near(it, policy.guidanceExitMeters) }
-            ?: layout.doors.filter { it.id in visible && near(it.id, policy.guidanceEnterMeters) }
-                .minWithOrNull(compareBy<CampusMapDoor> { distanceToEdge(it.sideFor(room)!!, point) }.thenBy { it.id })?.id
+            ?: visible.filter { near(it, policy.guidanceEnterMeters) }
+                .minWithOrNull(compareBy<String> { distanceToEdge(sides.getValue(it), point) }.thenBy { it })
         return GatePresentation(visible, guiding, s.roomFlow.armedDoorId)
     }
 
