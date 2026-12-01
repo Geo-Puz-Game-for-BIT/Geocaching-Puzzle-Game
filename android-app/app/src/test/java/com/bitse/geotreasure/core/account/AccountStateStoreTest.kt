@@ -83,4 +83,31 @@ class AccountStateStoreTest {
         assertEquals(ProtectedRequestAccess.DENIED, store.state.value.protectedRequestAccess)
         assertNull(store.beginRequest())
     }
+
+    @Test
+    fun lateSessionValidationCannotReopenExplicitInvalidation() {
+        val store = AccountStateStore()
+        store.onAuthenticated("usr_a", "ses_a")
+        store.onExplicitInvalidation(InvalidationReason.REPLACED)
+
+        val accepted = store.onSessionValidated("ses_a")
+
+        assertFalse(accepted)
+        assertEquals(AccountLifecycle.SESSION_INVALID, store.state.value.lifecycle)
+        assertEquals(InvalidationReason.REPLACED, store.state.value.invalidationReason)
+        assertEquals(ProtectedRequestAccess.DENIED, store.state.value.protectedRequestAccess)
+        assertNull(store.beginRequest())
+    }
+
+    @Test
+    fun validSessionValidationStillRecoversFromOfflineState() {
+        val store = AccountStateStore()
+        store.onOfflineStartup("usr_a", "ses_a")
+
+        val accepted = store.onSessionValidated("ses_a")
+
+        assertTrue(accepted)
+        assertEquals(AccountLifecycle.VALID_ONLINE, store.state.value.lifecycle)
+        assertEquals(ProtectedRequestAccess.ALLOWED, store.state.value.protectedRequestAccess)
+    }
 }

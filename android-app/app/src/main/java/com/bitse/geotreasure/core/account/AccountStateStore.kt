@@ -63,6 +63,7 @@ class AccountStateStore(initialState: AccountSessionState = AccountSessionState(
         if (
             current.accountId == null ||
             current.sessionId != sessionId ||
+            current.lifecycle == AccountLifecycle.SESSION_INVALID ||
             isLogoutLocked()
         ) {
             return false

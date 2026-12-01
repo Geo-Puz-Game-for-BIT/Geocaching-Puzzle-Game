@@ -88,4 +88,18 @@ class AccountStateSessionBridgeTest {
         assertTrue(AccountCallbackGuard.isStale(oldIdentity, bridge.currentIdentity()))
         assertFalse(AccountCallbackGuard.isStale(null, bridge.currentIdentity()))
     }
+
+    @Test
+    fun lateSessionValidationDoesNotExposeTheOldTokenAgain() {
+        val store = AccountStateStore()
+        store.onAuthenticated("usr_a", "ses_old")
+        val bridge = AccountStateSessionBridge(store) { "token-old" }
+        store.onExplicitInvalidation(InvalidationReason.REPLACED)
+
+        store.onSessionValidated("ses_old")
+
+        assertEquals(AccountState.INVALIDATED, bridge.context.value.state)
+        assertNull(bridge.currentAuth())
+        assertTrue(bridge.context.value.isBlocked)
+    }
 }

@@ -38,7 +38,7 @@ C 已有枚举 `AccountState`。为避免同名冲突，D 的完整状态快照�
 gradlew.bat :app:testDebugUnitTest
 ```
 
-结果：21 个测试类、148 个测试，0 失败、0 错误、0 跳过。
+结果：21 个测试类、151 个测试，0 失败、0 错误、0 跳过。
 
 ```text
 gradlew.bat :app:lintDebug --rerun-tasks
