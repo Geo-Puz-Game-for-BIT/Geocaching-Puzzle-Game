@@ -114,6 +114,7 @@ fun MapScreen(
     onOpenLandmark: (String) -> Unit,
     onOpenPuzzle: () -> Unit,
     onOpenRecords: () -> Unit,
+    onOpenWorkpack: (() -> Unit)? = null,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -275,6 +276,11 @@ fun MapScreen(
                     Text(if (uiState.debugPanelExpanded) "关闭开发者调试" else "开发者调试")
                 }
                 if (uiState.debugPanelExpanded) {
+                    if (onOpenWorkpack != null) {
+                        OutlinedButton(onClick = onOpenWorkpack) {
+                            Text("A 工作包演示（三视野/门/账号/生命周期）")
+                        }
+                    }
                     DeveloperMapDebugPanel(
                         state = uiState,
                         onAction = viewModel::onAction,

@@ -22,6 +22,7 @@ import com.bitse.geotreasure.feature.puzzle.PuzzleScreen
 import com.bitse.geotreasure.feature.puzzle.PuzzleViewModel
 import com.bitse.geotreasure.feature.records.RecordsScreen
 import com.bitse.geotreasure.feature.records.RecordsViewModel
+import com.bitse.geotreasure.feature.uiworkpack.WorkpackDemoScreen
 import com.bitse.geotreasure.core.model.LiangxiangTreasureCatalog
 
 @Composable
@@ -48,6 +49,7 @@ fun GeoTreasureNavHost() {
                 onOpenLandmark = { navController.navigate(AppRoutes.landmarkDetail(it)) },
                 onOpenPuzzle = { navController.navigate(AppRoutes.puzzle(LiangxiangTreasureCatalog.PUZZLE_ID)) },
                 onOpenRecords = { navController.navigate(AppRoutes.RECORDS) },
+                onOpenWorkpack = { navController.navigate(AppRoutes.WORKPACK) },
             )
         }
         composable(
@@ -166,6 +168,10 @@ fun GeoTreasureNavHost() {
                 },
                 onOpenPuzzle = { navController.navigate(AppRoutes.puzzle(LiangxiangTreasureCatalog.PUZZLE_ID)) },
             )
+        }
+        // A 工作包演示页（2026-11-24 A_UI与交互工作包）：仅从 debug 调试面板进入
+        composable(AppRoutes.WORKPACK) {
+            WorkpackDemoScreen(onBack = navController::popBackStack)
         }
     }
 }

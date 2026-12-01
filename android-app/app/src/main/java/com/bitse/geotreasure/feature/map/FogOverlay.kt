@@ -589,7 +589,7 @@ internal fun FogOverlay(
             // 2) 连续雾面：E 纹理宏层 + 程序化细节，地理锚定、镜像包裹、无平移拼接。
             //    API 33+：AGSL 逐像素混合；更早版本：启动时生成的单张混合噪声图（12km）。
             val tex = texState
-            if (noiseShader != null && tex != null) {
+            if (noiseShader != null && tex != null && android.os.Build.VERSION.SDK_INT >= 33) {
                 val s = noiseShader!!
                 s.setFloatUniform("uOrigin", frame.originScreen.x, frame.originScreen.y)
                 s.setFloatUniform("uPpm", ppmX, ppmY)
