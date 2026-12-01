@@ -106,6 +106,16 @@ import com.bitse.geotreasure.core.ui.theme.PrimaryContainer
 import com.bitse.geotreasure.core.ui.theme.Radius
 import com.bitse.geotreasure.core.ui.theme.Surface as BrandSurface
 import com.bitse.geotreasure.core.model.LiangxiangTreasureCatalog
+import com.bitse.geotreasure.core.map.MapCommandId
+import com.bitse.geotreasure.core.map.MapDrawingArea
+import com.bitse.geotreasure.core.map.MapExperienceAction
+import com.bitse.geotreasure.core.map.MapExperienceController
+import com.bitse.geotreasure.core.map.MapIdentityContext
+import com.bitse.geotreasure.core.map.MapResourceStatus
+import com.bitse.geotreasure.feature.uiworkpack.MapViewMode
+import com.bitse.geotreasure.BuildConfig
+import androidx.compose.ui.platform.LocalConfiguration
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -130,18 +140,103 @@ fun MapScreen(
         viewModel.onAction(MapAction.PermissionResult(granted, canAskAgain))
     }
 
+    // B《给A_地图界面接入回执》接线：前台状态（Environment.foreground）
+    var foreground by remember { mutableStateOf(true) }
+
     DisposableEffect(lifecycleOwner, context, viewModel) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
+                foreground = true
                 val granted = ContextCompat.checkSelfPermission(
                     context,
                     Manifest.permission.ACCESS_FINE_LOCATION,
                 ) == PackageManager.PERMISSION_GRANTED
                 viewModel.onAction(MapAction.PermissionSnapshot(granted))
             }
+            if (event == Lifecycle.Event.ON_PAUSE) {
+                foreground = false
+            }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    // ===== B 地图经验接线（MapExperienceBridge）=====
+    // A 只派发动作，相机策略归 B 的纯 reducer；消费修订号 CameraIntent（程序动作不回传 Gesture）。
+    val mapExperience = remember {
+        MapExperienceBridge(MapExperienceController(debugCampusLayoutFromFences()))
+    }
+    val experienceState by mapExperience.state.collectAsStateWithLifecycle()
+
+    // 资源键上报（B 第 4 条：north/east/south/school-overview 逻辑键；本轮底图 v12 均可渲染）
+    LaunchedEffect(Unit) {
+        listOf("school-overview", "north", "east", "south").forEach { key ->
+            mapExperience.dispatch(MapExperienceAction.Resource(key, MapResourceStatus.READY))
+        }
+    }
+
+    // 身份映射（B_审核整改 代次协议：宿主唯一 adapter，只在权威状态流中调用）。
+    // D 未落地：debug 授予可读地图演练接线；release 保持不可读（reducer 全程静默），等 D 交付。
+    LaunchedEffect(Unit) {
+        mapExperience.acceptIdentity(
+            MapIdentityContext(
+                accountId = if (BuildConfig.DEBUG) "debug-user" else null,
+                identityGeneration = 0,
+                canReadMap = BuildConfig.DEBUG,
+            ),
+        )
+    }
+
+    // 位置 → Position 动作（reducer 再做新鲜度/精度/速度门控）
+    LaunchedEffect(uiState.userLocation) {
+        uiState.userLocation?.let { sample ->
+            mapExperience.dispatch(
+                MapExperienceAction.Position(sample, mapExperience.state.value.account.generation),
+            )
+        }
+    }
+
+    // 环境：前台/地图可见/业务忙（C2 未实现，暂恒 false）/大卡片（地标详情卡打开）
+    LaunchedEffect(foreground, uiState.selectedLandmarkId) {
+        mapExperience.dispatch(
+            MapExperienceAction.Environment(
+                foreground = foreground,
+                mapVisible = true,
+                businessBusy = false,
+                largeCard = uiState.selectedLandmarkId != null,
+            ),
+        )
+    }
+
+    // 可用绘制区域：本轮按整窗尺寸上报（大卡片遮挡经 largeCard 语义抑制相机，详见给 B 回执）
+    val configuration = LocalConfiguration.current
+    LaunchedEffect(configuration.screenWidthDp, configuration.screenHeightDp) {
+        mapExperience.dispatch(
+            MapExperienceAction.DrawingArea(
+                MapDrawingArea(
+                    configuration.screenWidthDp.toDouble(),
+                    configuration.screenHeightDp.toDouble(),
+                ),
+            ),
+        )
+    }
+
+    // 消费最新 CameraIntent：记录 + 动画时长后回执 AnimationFinished（完成回执凭 id 防迟到）。
+    // Amap SDK 真实相机驱动待 G06/B1 MapState 接口落地后切换，届时关闭 SDK 自动跟随与旧程序相机路径。
+    LaunchedEffect(Unit) {
+        mapExperience.cameraIntents.collect { intent ->
+            delay(intent.durationMillis.coerceAtMost(1_000L))
+            mapExperience.dispatch(MapExperienceAction.AnimationFinished(intent.id))
+        }
+    }
+
+    // 空闲回中 Tick（B 策略：跟随态手势暂停 12s 后经 Tick 恢复）
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(1_000)
+            val s = mapExperience.state.value
+            mapExperience.dispatch(MapExperienceAction.Tick(MapCommandId(s.account.generation, s.revision)))
+        }
     }
 
     LaunchedEffect(viewModel) {
@@ -281,6 +376,24 @@ fun MapScreen(
                             Text("A 工作包演示（三视野/门/账号/生命周期）")
                         }
                     }
+                    // B 地图经验接线演练：三视野选择派发 SelectView（模式表达意图，不用 zoom 反推）
+                    Text("B 相机经验（MapExperienceController）", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        MapViewMode.entries.forEach { mode ->
+                            OutlinedButton(onClick = { mapExperience.selectView(mode) }) {
+                                Text(
+                                    mode.label + if (experienceState.viewMode == mode.toControllerMode()) " ✓" else "",
+                                )
+                            }
+                        }
+                    }
+                    Text(
+                        text = "revision=${experienceState.revision} · camera=" +
+                            (experienceState.camera?.source?.name ?: "无") +
+                            " · gates 可见=${experienceState.gates.visibleDoorIds.size} 引导=${experienceState.gates.guidingDoorId ?: "无"}" +
+                            " · 暂停=${experienceState.let { mapExperience.controller.pauses(it).map { p -> p.name } }.ifEmpty { listOf("无") }}",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
                     DeveloperMapDebugPanel(
                         state = uiState,
                         onAction = viewModel::onAction,
