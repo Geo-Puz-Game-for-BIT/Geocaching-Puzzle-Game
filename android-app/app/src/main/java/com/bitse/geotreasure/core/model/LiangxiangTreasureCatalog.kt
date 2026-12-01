@@ -11,7 +11,11 @@ object LiangxiangTreasureCatalog {
     // 坐标/占地：2026-11-14 实测校准值（P01 真实地图地标定位），矩形占地为轴对齐宽×高（米），
     // 学服为圆形半径 56m；占地同时用于地图区域叠加层与本地到点演示判定。
     val landmarks: List<Landmark> = listOf(
-        landmark("north_lake", "北湖", CampusZone.NORTH, 0, 39.734934, 116.170196, rectangle(390.0, 202.0, 0.0), "沿湖岸寻找具有校园辨识度的取景点。", 1, 4),
+        landmark("north_lake", "北湖", CampusZone.NORTH, 0, 39.734934, 116.170196, rectangle(390.0, 202.0, 0.0), "沿湖岸寻找具有校园辨识度的取景点。", 1, 4, listOf(
+            GeoPoint(39.735705, 116.170333),
+            GeoPoint(39.734873, 116.168265),
+            GeoPoint(39.734074, 116.170034),
+        )),
         landmark("north_zongjiao", "综教", CampusZone.NORTH, 1, 39.733317, 116.171304, rectangle(177.0, 89.0, 0.0), "观察综合教学楼入口附近的建筑标识。", 1, 1),
         landmark("north_student_service", "学服", CampusZone.NORTH, 2, 39.732696, 116.167787, circle(56.0), "在学生服务中心外选择不影响通行的位置完成任务。", 1, 1),
         landmark("north_library", "图书馆", CampusZone.NORTH, 3, 39.731851, 116.171335, rectangle(149.0, 97.0, 0.0), "寻找徐特立图书馆具有代表性的外立面。", 2, 3),
@@ -59,6 +63,7 @@ object LiangxiangTreasureCatalog {
         hint: String,
         difficulty: Int,
         terrain: Int,
+        revealPoints: List<GeoPoint> = emptyList(),
     ) = Landmark(
         id = "lmk_$idSuffix",
         name = name,
@@ -68,6 +73,7 @@ object LiangxiangTreasureCatalog {
         pieceIndex = pieceIndex,
         coordinateVerified = false,
         checkInArea = checkInArea,
+        revealPoints = revealPoints,
         difficulty = difficulty,
         terrain = terrain,
         hint = "$hint 当前坐标仅用于开发演示，正式打卡前需要实地核验。",
@@ -78,7 +84,7 @@ object LiangxiangTreasureCatalog {
     private fun rectangle(
         widthMeters: Double,
         heightMeters: Double,
-        rotationDegrees: Double,
+        rotationDegrees: Double = 0.0,
     ): PolygonCheckInArea {
         val halfWidth = widthMeters / 2.0
         val halfHeight = heightMeters / 2.0

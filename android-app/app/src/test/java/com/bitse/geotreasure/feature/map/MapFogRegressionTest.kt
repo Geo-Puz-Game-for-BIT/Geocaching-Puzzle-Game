@@ -10,6 +10,7 @@ import com.bitse.geotreasure.core.model.PolygonCheckInArea
 import kotlin.math.abs
 import kotlinx.datetime.Instant
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -164,6 +165,42 @@ class MapFogRegressionTest {
         assertTrue(hidden.visibleLandmarkIds.isEmpty())
         assertEquals(setOf(landmark.id), hidden.copy(revealedLandmarkIds = setOf(landmark.id)).visibleLandmarkIds)
         assertEquals(setOf(landmark.id), hidden.copy(debugRevealAll = true).visibleLandmarkIds)
+    }
+
+    @Test
+    fun `landmark reveals before entering its check in area`() {
+        val landmark = LiangxiangTreasureCatalog.landmarks.first { it.id == "lmk_north_student_service" }
+        val revealOnly = com.bitse.geotreasure.core.location.offsetPoint(
+            landmark.point,
+            LocalOffsetMeters(70.0, 0.0),
+        )
+        val outsideReveal = com.bitse.geotreasure.core.location.offsetPoint(
+            landmark.point,
+            LocalOffsetMeters(85.0, 0.0),
+        )
+
+        assertEquals(listOf(landmark), discoverLandmarks(listOf(landmark), emptySet(), sample(revealOnly, 2f)))
+        assertTrue(discoverLandmarks(listOf(landmark), emptySet(), sample(outsideReveal, 2f)).isEmpty())
+    }
+
+    @Test
+    fun `exploration quality location can reveal while check in remains blocked`() {
+        val landmark = LiangxiangTreasureCatalog.landmarks.first { it.id == "lmk_north_student_service" }
+        val location = sample(landmark.point, 40f)
+
+        assertEquals(listOf(landmark), discoverLandmarks(listOf(landmark), emptySet(), location))
+        assertTrue(discoverLandmarks(listOf(landmark), emptySet(), sample(landmark.point, 51f)).isEmpty())
+        assertFalse(com.bitse.geotreasure.core.location.isWithinCheckInArea(
+            location.point, landmark.point, landmark.checkInArea, location.accuracyMeters,
+        ))
+    }
+
+    @Test
+    fun `north lake reveals from any measured anchor`() {
+        val lake = LiangxiangTreasureCatalog.landmarks.first { it.id == "lmk_north_lake" }
+        val anchor = lake.revealPoints[1]
+
+        assertEquals(listOf(lake), discoverLandmarks(listOf(lake), emptySet(), sample(anchor, 2f)))
     }
 
     @Test
