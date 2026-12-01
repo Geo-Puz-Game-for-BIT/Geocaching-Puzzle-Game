@@ -38,17 +38,17 @@ class AccountStateSessionBridge(
         val token = tokenProvider()?.takeIf { it.isNotBlank() } ?: return null
         return AccountAuth(
             token = token,
-            identity = AccountIdentity(accountId, state.sessionEpoch),
+            identity = AccountIdentity(accountId, state.identityGeneration),
         )
     }
 
     override fun currentIdentity(): AccountIdentity? {
         val state = store.state.value
-        return state.accountId?.let { AccountIdentity(it, state.sessionEpoch) }
+        return state.accountId?.let { AccountIdentity(it, state.identityGeneration) }
     }
 
     private fun AccountSessionState.toAccountContext(): AccountContext {
-        val identity = accountId?.let { AccountIdentity(it, sessionEpoch) }
+        val identity = accountId?.let { AccountIdentity(it, identityGeneration) }
         val mappedState = when (lifecycle) {
             AccountLifecycle.SIGNED_OUT -> AccountState.SIGNED_OUT
             AccountLifecycle.SIGNING_IN -> AccountState.SIGNING_IN

@@ -15,7 +15,7 @@ class AccountStateSessionBridgeTest {
 
         val identity = requireNotNull(bridge.currentIdentity())
         assertEquals("usr_a", identity.accountId)
-        assertEquals(store.state.value.sessionEpoch, identity.sessionGeneration)
+        assertEquals(store.state.value.identityGeneration, identity.sessionGeneration)
         assertEquals(AccountState.SIGNED_IN, bridge.context.value.state)
         assertEquals("token-a", bridge.currentAuth()?.token)
     }
@@ -101,5 +101,19 @@ class AccountStateSessionBridgeTest {
         assertEquals(AccountState.INVALIDATED, bridge.context.value.state)
         assertNull(bridge.currentAuth())
         assertTrue(bridge.context.value.isBlocked)
+    }
+
+    @Test
+    fun sameIdentityLockKeepsTheCCallbackGenerationStable() {
+        val store = AccountStateStore()
+        store.onAuthenticated("usr_a", "ses_a")
+        val bridge = AccountStateSessionBridge(store) { "token-a" }
+        val identityGeneration = requireNotNull(bridge.currentIdentity()).sessionGeneration
+
+        store.beginLogout()
+
+        assertEquals(identityGeneration, bridge.currentIdentity()?.sessionGeneration)
+        assertEquals(AccountState.LOCKED, bridge.context.value.state)
+        assertNull(bridge.currentAuth())
     }
 }

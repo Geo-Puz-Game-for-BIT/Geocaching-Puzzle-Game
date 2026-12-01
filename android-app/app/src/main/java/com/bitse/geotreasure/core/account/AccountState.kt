@@ -59,6 +59,8 @@ data class AccountSessionState(
     val lifecycle: AccountLifecycle = AccountLifecycle.SIGNED_OUT,
     val accountId: String? = null,
     val sessionId: String? = null,
+    val identityGeneration: Long = 0,
+    val permissionGeneration: Long = 0,
     val sessionEpoch: Long = 0,
     val verification: Verification = Verification.UNVERIFIED,
     val lockState: LockState = LockState.UNLOCKED,

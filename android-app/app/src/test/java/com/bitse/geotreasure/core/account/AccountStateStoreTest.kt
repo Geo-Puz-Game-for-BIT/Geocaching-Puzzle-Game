@@ -110,4 +110,33 @@ class AccountStateStoreTest {
         assertEquals(AccountLifecycle.VALID_ONLINE, store.state.value.lifecycle)
         assertEquals(ProtectedRequestAccess.ALLOWED, store.state.value.protectedRequestAccess)
     }
+
+    @Test
+    fun sameIdentityLockAdvancesPermissionButNotIdentityGeneration() {
+        val store = AccountStateStore()
+        store.onAuthenticated("usr_a", "ses_a")
+        val identityGeneration = store.state.value.identityGeneration
+        val permissionGeneration = store.state.value.permissionGeneration
+
+        store.beginLogout()
+
+        assertEquals(identityGeneration, store.state.value.identityGeneration)
+        assertTrue(store.state.value.permissionGeneration > permissionGeneration)
+        assertTrue(store.state.value.sessionEpoch > permissionGeneration)
+    }
+
+    @Test
+    fun completingLogoutAdvancesIdentityGenerationEvenWhenIdentityIsCleared() {
+        val store = AccountStateStore()
+        store.onAuthenticated("usr_a", "ses_a")
+        val identityGeneration = store.state.value.identityGeneration
+        store.beginLogout()
+        store.confirmRemoteLogout()
+
+        store.clearCompletedLogout()
+
+        assertNull(store.state.value.accountId)
+        assertTrue(store.state.value.identityGeneration > identityGeneration)
+        assertTrue(store.state.value.permissionGeneration > identityGeneration)
+    }
 }
