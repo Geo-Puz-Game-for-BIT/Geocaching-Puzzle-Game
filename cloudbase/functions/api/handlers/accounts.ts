@@ -43,6 +43,10 @@ interface LogoutResult {
 
 const USERNAME_PATTERN = /^[A-Za-z][A-Za-z0-9_]{2,19}$/;
 
+function unicodeLength(value: string): number {
+  return Array.from(value).length;
+}
+
 function normalizedUsername(username: string): string {
   return username.toLowerCase();
 }
@@ -57,7 +61,7 @@ function validateUsername(username: string): void {
 }
 
 function validatePassword(password: string): void {
-  const length = Array.from(password).length;
+  const length = unicodeLength(password);
   if (length < 8 || length > 64) {
     throw new ApiError("PASSWORD_INVALID", "Password must contain 8 to 64 characters");
   }
@@ -84,10 +88,10 @@ function loginInput(body: unknown): { username: string; password: string } {
   if (
     typeof input.username !== "string" ||
     typeof input.password !== "string" ||
-    input.username.length < 1 ||
-    input.username.length > 64 ||
-    input.password.length < 1 ||
-    input.password.length > 64
+    unicodeLength(input.username) < 1 ||
+    unicodeLength(input.username) > 64 ||
+    unicodeLength(input.password) < 1 ||
+    unicodeLength(input.password) > 64
   ) {
     throw new ApiError("INVALID_REQUEST", "Username and password are required");
   }

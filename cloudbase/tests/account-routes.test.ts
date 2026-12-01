@@ -255,4 +255,69 @@ describe("account routes", () => {
       });
     });
   });
+
+  it("rejects registration and login before database access in DEMO mode", async () => {
+    process.env.AUTH_MODE = "DEMO";
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    await withServer(async (baseUrl) => {
+      const registration = await call(baseUrl, "/api/v1/auth/register", {
+        method: "POST",
+        body: {
+          username: "Demo_Blocked",
+          password: "campus-password-123",
+        },
+      });
+      const login = await call(baseUrl, "/api/v1/auth/login", {
+        method: "POST",
+        body: {
+          username: "Demo_Blocked",
+          password: "campus-password-123",
+        },
+      });
+
+      expect(registration.status).toBe(401);
+      expect(registration.body).toContain('"code":"AUTH_REQUIRED"');
+      expect(login.status).toBe(401);
+      expect(login.body).toContain('"code":"AUTH_REQUIRED"');
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+  });
+
+  it("keeps registration available in ACCOUNT mode without a demo token", async () => {
+    process.env.AUTH_MODE = "ACCOUNT";
+    delete process.env.DEMO_AUTH_TOKEN;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+        const url = new URL(typeof input === "string" ? input : input.toString());
+        expect(url.pathname).toContain("/rpc/register_account");
+        const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        return jsonResponse({
+          user: {
+            id: body.p_user_id,
+            username: body.p_username,
+            role: "USER",
+          },
+          session: {
+            id: body.p_session_id,
+            issuedAt: "2026-12-01T10:00:00.000Z",
+          },
+        });
+      }),
+    );
+
+    await withServer(async (baseUrl) => {
+      const response = await call(baseUrl, "/api/v1/auth/register", {
+        method: "POST",
+        body: {
+          username: "Account_Mode",
+          password: "campus-password-123",
+        },
+      });
+
+      expect(response.status).toBe(201);
+    });
+  });
 });

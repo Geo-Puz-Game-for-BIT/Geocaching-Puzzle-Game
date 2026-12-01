@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   loginAccount,
   logoutCurrentToken,
+  registerAccount,
 } from "../functions/api/handlers/accounts.ts";
 import { hashPassword } from "../functions/api/passwords.ts";
 import { hashSessionToken } from "../functions/api/session.ts";
@@ -99,6 +100,103 @@ describe("account login", () => {
       role: "USER",
     });
     expect(result.token.length).toBeGreaterThanOrEqual(32);
+  });
+
+  it("accepts a password whose Unicode length is valid but UTF-16 length exceeds 64", async () => {
+    const password = "😀".repeat(40);
+    const passwordHash = await hashPassword(password);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+        const url = new URL(typeof input === "string" ? input : input.toString());
+        if (url.pathname.endsWith("/users")) {
+          return jsonResponse([
+            {
+              id: "usr_unicode",
+              username: "Unicode_Player",
+              role: "USER",
+              password_hash: passwordHash,
+            },
+          ]);
+        }
+        expect(url.pathname).toContain("/rpc/replace_account_session");
+        const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        return jsonResponse({
+          session: {
+            id: body.p_session_id,
+            issuedAt: "2026-12-01T10:00:00.000Z",
+          },
+        });
+      }),
+    );
+
+    const result = await loginAccount({
+      username: "Unicode_Player",
+      password,
+    });
+
+    expect(result.user.id).toBe("usr_unicode");
+    expect(result.token.length).toBeGreaterThanOrEqual(32);
+  });
+
+  it("can register and then log in with the same Unicode password", async () => {
+    const password = "😀".repeat(40);
+    let registeredUser:
+      | {
+          id: string;
+          username: string;
+          role: "USER";
+          password_hash: string;
+        }
+      | undefined;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+        const url = new URL(typeof input === "string" ? input : input.toString());
+        if (url.pathname.endsWith("/rpc/register_account")) {
+          const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+          registeredUser = {
+            id: String(body.p_user_id),
+            username: String(body.p_username),
+            role: "USER",
+            password_hash: String(body.p_password_hash),
+          };
+          return jsonResponse({
+            user: {
+              id: registeredUser.id,
+              username: registeredUser.username,
+              role: registeredUser.role,
+            },
+            session: {
+              id: body.p_session_id,
+              issuedAt: "2026-12-01T10:00:00.000Z",
+            },
+          });
+        }
+        if (url.pathname.endsWith("/users")) {
+          return jsonResponse(registeredUser ? [registeredUser] : []);
+        }
+        expect(url.pathname).toContain("/rpc/replace_account_session");
+        const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        return jsonResponse({
+          session: {
+            id: body.p_session_id,
+            issuedAt: "2026-12-01T10:05:00.000Z",
+          },
+        });
+      }),
+    );
+
+    const registered = await registerAccount({
+      username: "Unicode_Player",
+      password,
+    });
+    const loggedIn = await loginAccount({
+      username: "Unicode_Player",
+      password,
+    });
+
+    expect(loggedIn.user.id).toBe(registered.user.id);
   });
 });
 

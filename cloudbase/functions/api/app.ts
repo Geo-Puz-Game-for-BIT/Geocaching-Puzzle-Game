@@ -42,6 +42,15 @@ function headerValue(request: IncomingMessage, name: string): string | undefined
   return typeof value === "string" ? value : undefined;
 }
 
+function requireAccountAuthenticationEnabled(): void {
+  if (readAuthMode() === "DEMO") {
+    throw new ApiError(
+      "AUTH_REQUIRED",
+      "Account authentication is not enabled in DEMO mode",
+    );
+  }
+}
+
 async function handleRequest(request: IncomingMessage, response: ServerResponse): Promise<void> {
   const requestId = getRequestId(request);
   const url = new URL(request.url ?? "/", `http://${request.headers.host ?? "localhost"}`);
@@ -66,6 +75,7 @@ async function handleRequest(request: IncomingMessage, response: ServerResponse)
         response.end("Method Not Allowed");
         return;
       }
+      requireAccountAuthenticationEnabled();
       const data = await registerAccount(await readJsonBody(request));
       sendJson(response, 201, requestId, { requestId, data });
       return;
@@ -77,6 +87,7 @@ async function handleRequest(request: IncomingMessage, response: ServerResponse)
         response.end("Method Not Allowed");
         return;
       }
+      requireAccountAuthenticationEnabled();
       const data = await loginAccount(await readJsonBody(request));
       sendJson(response, 200, requestId, { requestId, data });
       return;

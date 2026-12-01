@@ -60,11 +60,12 @@
 - 新增账号真实 PostgreSQL 集成测试，默认在无 `RUN_DATABASE_INTEGRATION=1` 时跳过。
 - 新增 Bruno 注册、登录、会话、进度和登出请求模板。
 - 新增 C↔D1 状态映射文档。
-- 独立客户端桥接分支通过 Android 148 个单元测试和 `lintDebug`。
+- 独立客户端桥接分支通过 Android 151 个单元测试和 `lintDebug`。
+- R01–R03 的逐项修复与验证见 `docs/testing/account-p1-r01-r03-response.md`。
 
 ## 当前验证结果
 
-- 单测：114 通过，12 跳过。
+- 单测：118 通过，12 跳过。
 - typecheck：通过。
 - OpenAPI 3.1 和 canonical fixture：通过。
 - CloudBase 函数构建：通过。

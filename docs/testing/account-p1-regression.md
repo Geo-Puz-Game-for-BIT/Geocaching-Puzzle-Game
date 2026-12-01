@@ -11,7 +11,7 @@
 npm test
 ```
 
-结果：21 个测试文件通过、2 个真实数据库测试文件跳过；114 个测试通过、12 个跳过。
+结果：21 个测试文件通过、2 个真实数据库测试文件跳过；118 个测试通过、12 个跳过。
 
 ```text
 npm run typecheck
@@ -64,7 +64,7 @@ git diff --check
 独立客户端桥接分支 `feat/account-session-bridge@1c14696a4907030a2fd808cde6e85372cba13fba`
 已完成 `AccountStateSessionBridge` 并通过：
 
-- Android 21 个测试类、148 个测试，0 失败、0 错误、0 跳过；
+- Android 21 个测试类、151 个测试，0 失败、0 错误、0 跳过；
 - `lintDebug --rerun-tasks` 通过。
 
 本机未配置可用 PostgreSQL/Docker，且没有已授权公共环境部署凭据。以下命令需要在具备测试数据库的环境中执行：
