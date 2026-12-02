@@ -124,6 +124,7 @@ fun MapScreen(
     onOpenLandmark: (String) -> Unit,
     onOpenPuzzle: () -> Unit,
     onOpenRecords: () -> Unit,
+    onOpenAccount: (() -> Unit)? = null,
     onOpenWorkpack: (() -> Unit)? = null,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -308,7 +309,8 @@ fun MapScreen(
                 .fillMaxWidth(),
         ) {
             // 状态栏 inset 已在 BrandHeader 内部处理：同色底铺到状态栏下，头图/头像热区整体下移
-            BrandHeader(onProfileClick = onOpenRecords)
+            // 2026-12-01：右上头像 → 正式账号中心（登录/恢复/锁定正式 UI）；「我的记录」走底部 Tab
+            BrandHeader(onProfileClick = onOpenAccount ?: onOpenRecords)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()

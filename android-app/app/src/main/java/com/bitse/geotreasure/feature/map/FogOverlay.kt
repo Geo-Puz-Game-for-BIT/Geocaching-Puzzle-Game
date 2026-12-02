@@ -44,7 +44,7 @@ import kotlinx.coroutines.withContext
 import kotlin.math.floor
 
 /**
- * P01 探索页 · 迷雾叠加层 v8.0（E 纹理严格版：E 云纹宏层 + 程序化细节混合）。
+ * P01 探索页 · 迷雾叠加层 v8.1（E 纹理严格版 + 接缝带有机过渡）。
  *
  * 用户定案：严格按照 E《fog-cloud-texture.png》设计迷雾，不采用图片平移/缩放拼接（无分块），
  * 校外恒全覆盖、校内未探索半透明（底图隐约透出）。
@@ -54,8 +54,11 @@ import kotlin.math.floor
  *    镜像（MIRROR）包裹——镜像天然无缝；采样偏移 (3000,2000)m 把镜像对称轴挪离校区；
  *    总览缩放时画面即 E 图云纹本身（最高保真）；跟随地图平移/缩放/旋转，连续场无分块；
  * 2) 细节层 = v6.7 同款域扭曲 fBm + billow 穹顶 + 西北采光（地理锚定，定义域无穷大），
- *    按 E 配色三段映射上色；与宏层按缩放自适应权重混合：远 zoom 细节仅 0.18（E 图保真）
- *    → 近 zoom 0.65（纹理变糊时程序化细节补锐度，大尺度明暗仍来自 E 纹理）；
+ *    按 E 配色三段映射上色；与宏层按缩放自适应权重混合：远 zoom 细节仅 0.15（E 图保真）
+ *    → 近 zoom 0.70（纹理变糊时程序化细节补锐度，大尺度明暗仍来自 E 纹理）；
+ * 2b) v8.1 接缝带有机过渡：镜像轴 700m 带内施加独立低频噪声非对称位移（600m，轴两侧
+ *     拉取不同纹理内容）并把风格一致的程序化云权重抬升至 0.60——衔接处是「生成的
+ *     符合风格的云层」而非单纯镜像拼接（离屏 render_fog_v81.py 核对：对称纹消除）；
  * 3) 透明度由 ALPHA_8 遮罩逐点决定（[FogMaskBuilder]）：校外恒 1 → 校界羽化 →
  *    校内统一朦胧半透明 → 已打卡/临时视野/历史探索带按揭雾权重径向减淡；
  * 4) Android 13+（API 33）：AGSL RuntimeShader（uniform shader 采样 BitmapShader）；
@@ -89,6 +92,14 @@ private const val PROC_W_NEAR = 0.70f        // 细节层权重：近 zoom（程
 private const val PROC_PPM_FAR = 0.75f       // 权重过渡区间（每米像素；>0.75 时纹理开始被拉伸变糊）
 private const val PROC_PPM_NEAR = 4.0f
 private const val WARP_M = 600f              // 纹理坐标域扭曲幅度（米，±0.3×600≈±180m 位移）
+
+// —— v8.1 接缝带有机过渡（离屏 .cache/render_fog_v81.py 核对定稿）——
+// 镜像轴附近不采用单纯拼接：带内施加「非对称位移」（独立低频噪声，从轴两侧拉取不同纹理内容破对称）
+// 并把风格一致的程序化云（v6.7 数学+E 配色）权重抬升，实现生成式衔接。
+private const val SEAM_BAND_OUT_M = 700f     // 带外缘：距镜像轴 ≥700m 仅基础域扭曲
+private const val SEAM_BAND_CORE_M = 220f    // 带内核：接缝效果全开
+private const val SEAM_SHIFT_M = 600f        // 非对称位移幅度（×n2∈[-0.5,0.5]，低频 fbm3@0.4）
+private const val SEAM_PROC_CAP = 0.60f      // 接缝带程序化权重上限（effw = max(procW, seam×cap)）
 
 private fun procWeight(ppm: Float): Float {
     val t = ((ppm - PROC_PPM_FAR) / (PROC_PPM_NEAR - PROC_PPM_FAR)).coerceIn(0f, 1f)
@@ -184,13 +195,25 @@ half4 main(float2 fragCoord) {
     // 域扭曲场（与细节层共享同一 fbm，零额外采样成本）
     float w = fbm5(p * 0.55 + float2(31.7, 11.3));
     float dw = w - 0.5;
-    // 宏层：E 云纹原色 + 域扭曲位移（破镜像对称与周期；镜像包裹、地理锚定）
-    float2 texel = (float2(geo.x - uTexOff.x, uTexOff.y - geo.y) + dw * uWarpM)
-        / uTexSpan * uTexSize;
+    // v8.1 接缝带：到最近镜像轴的米距（x/y 两维独立），带内非对称位移 + 程序化抬升
+    float mx = geo.x - uTexOff.x;
+    float my = uTexOff.y - geo.y;
+    float rx = mx - uTexSpan.x * floor(mx / uTexSpan.x + 0.5);
+    float ry = my - uTexSpan.y * floor(my / uTexSpan.y + 0.5);
+    float sx = smoothstep(0.0, 1.0, (700.0 - abs(rx)) / 480.0);
+    float sy = smoothstep(0.0, 1.0, (700.0 - abs(ry)) / 480.0);
+    // 非对称位移：独立低频噪声（fbm3@0.4，异种子），轴两侧采样不同内容 → 镜像对称不可感知
+    float n2x = fbm3(p * 0.4 + float2(5.31, 9.87)) - 0.5;
+    float n2y = fbm3(p * 0.4 + float2(17.9, 2.13)) - 0.5;
+    float dispX = dw * uWarpM + n2x * 600.0 * sx;
+    float dispY = dw * uWarpM + n2y * 600.0 * sy;
+    // 宏层：E 云纹原色 + 位移（镜像包裹、地理锚定、接缝带有机过渡）
+    float2 texel = (float2(mx + dispX, my + dispY)) / uTexSpan * uTexSize;
     half3 texC = uTex.eval(texel).rgb;
-    // 细节层：程序化云
+    // 细节层：程序化云（接缝带内权重抬升 → 生成式衔接）
     float3 procC = procCloud(p);
-    float3 c = mix(float3(texC), procC, uProcW);
+    float effW = max(uProcW, max(sx, sy) * 0.60);
+    float3 c = mix(float3(texC), procC, effW);
     return half4(c.r, c.g, c.b, 1.0);
 }
 """
@@ -456,16 +479,29 @@ private fun makeFogSheet(tex: android.graphics.Bitmap?): ImageBitmap {
             )
             val shade = (0.5f + (det - det2) * 2.8f).coerceIn(0f, 1f)
             mapFogColor(det, shade, procC)
+            // v8.1 接缝带（与 AGSL main() 同款）：非对称位移 + 程序化抬升
+            val mx = east - TEX_OFF_E_M
+            val my = TEX_OFF_N_M - north
+            val rx0 = mx - TEX_SPAN_E_M * floor(mx / TEX_SPAN_E_M + 0.5f)
+            val ry0 = my - TEX_SPAN_N_M * floor(my / TEX_SPAN_N_M + 0.5f)
+            val sx = sstep((SEAM_BAND_OUT_M - kotlin.math.abs(rx0)) / (SEAM_BAND_OUT_M - SEAM_BAND_CORE_M))
+            val sy = sstep((SEAM_BAND_OUT_M - kotlin.math.abs(ry0)) / (SEAM_BAND_OUT_M - SEAM_BAND_CORE_M))
+            val n2x = fbm2(east / NOISE_BASE_WAVE_M * 0.4f + 5.31f, north / NOISE_BASE_WAVE_M * 0.4f + 9.87f, octaves = 3) - 0.5f
+            val n2y = fbm2(east / NOISE_BASE_WAVE_M * 0.4f + 17.9f, north / NOISE_BASE_WAVE_M * 0.4f + 2.13f, octaves = 3) - 0.5f
             val hasTex = texColorAt(
-                texPix, texW, texH, east + dw * WARP_M, north + dw * WARP_M, texC,
+                texPix, texW, texH,
+                east + dw * WARP_M + n2x * SEAM_SHIFT_M * sx,
+                north + dw * WARP_M + n2y * SEAM_SHIFT_M * sy,
+                texC,
             )
             val r: Float
             val g: Float
             val b: Float
             if (hasTex) {
-                r = texC[0] * (1f - PROC_W_FAR) + procC[0] * PROC_W_FAR
-                g = texC[1] * (1f - PROC_W_FAR) + procC[1] * PROC_W_FAR
-                b = texC[2] * (1f - PROC_W_FAR) + procC[2] * PROC_W_FAR
+                val effW = maxOf(PROC_W_FAR, maxOf(sx, sy) * SEAM_PROC_CAP)
+                r = texC[0] * (1f - effW) + procC[0] * effW
+                g = texC[1] * (1f - effW) + procC[1] * effW
+                b = texC[2] * (1f - effW) + procC[2] * effW
             } else {
                 r = procC[0]; g = procC[1]; b = procC[2]
             }

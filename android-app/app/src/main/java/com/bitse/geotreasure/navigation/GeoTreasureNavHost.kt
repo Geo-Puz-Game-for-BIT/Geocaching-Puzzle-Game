@@ -22,6 +22,7 @@ import com.bitse.geotreasure.feature.puzzle.PuzzleScreen
 import com.bitse.geotreasure.feature.puzzle.PuzzleViewModel
 import com.bitse.geotreasure.feature.records.RecordsScreen
 import com.bitse.geotreasure.feature.records.RecordsViewModel
+import com.bitse.geotreasure.feature.uiworkpack.AccountCenterScreen
 import com.bitse.geotreasure.feature.uiworkpack.WorkpackDemoScreen
 import com.bitse.geotreasure.core.model.LiangxiangTreasureCatalog
 
@@ -49,6 +50,7 @@ fun GeoTreasureNavHost() {
                 onOpenLandmark = { navController.navigate(AppRoutes.landmarkDetail(it)) },
                 onOpenPuzzle = { navController.navigate(AppRoutes.puzzle(LiangxiangTreasureCatalog.PUZZLE_ID)) },
                 onOpenRecords = { navController.navigate(AppRoutes.RECORDS) },
+                onOpenAccount = { navController.navigate(AppRoutes.ACCOUNT) },
                 onOpenWorkpack = { navController.navigate(AppRoutes.WORKPACK) },
             )
         }
@@ -167,6 +169,13 @@ fun GeoTreasureNavHost() {
                     }
                 },
                 onOpenPuzzle = { navController.navigate(AppRoutes.puzzle(LiangxiangTreasureCatalog.PUZZLE_ID)) },
+            )
+        }
+        // 账号中心（正式产品入口，2026-12-01）：地图右上头像进入；登录/恢复/锁定为正式 UI
+        composable(AppRoutes.ACCOUNT) {
+            AccountCenterScreen(
+                onBack = navController::popBackStack,
+                onOpenRecords = { navController.navigate(AppRoutes.RECORDS) },
             )
         }
         // A 工作包演示页（2026-11-24 A_UI与交互工作包）：仅从 debug 调试面板进入
