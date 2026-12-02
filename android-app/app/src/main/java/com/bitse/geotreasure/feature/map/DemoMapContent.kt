@@ -120,6 +120,7 @@ fun DemoMapContent(
                     }
                 },
                 geoFrame = demoGeoFrame,
+                geoAnchor = projection?.originPoint,
                 modifier = Modifier.fillMaxSize(),
             )
         }
