@@ -49,11 +49,7 @@ class CheckInApiTest {
         } else {
             OkHttpClient()
         }
-<<<<<<< HEAD
-        return CheckInApi(baseUrl = server.url("/api/v1").toString(), authToken = "tok_1", client = client)
-=======
-        return CheckInApi(baseUrl = server.url("/").toString(), authProvider = AuthTokenProvider { "tok_1" }, client = client)
->>>>>>> origin/feat/account-session-bridge
+        return CheckInApi(baseUrl = server.url("/api/v1").toString(), authProvider = AuthTokenProvider { "tok_1" }, client = client)
     }
 
     private fun receiptJson() = """{"requestId":"req_1","data":{"checkInId":"chk_1","status":"COMPLETED","fragmentGrant":{"fragmentId":"frg_1","puzzleId":"pzl_1","pieceIndex":0,"grantedAt":"2024-01-01T00:00:00Z"}}}"""

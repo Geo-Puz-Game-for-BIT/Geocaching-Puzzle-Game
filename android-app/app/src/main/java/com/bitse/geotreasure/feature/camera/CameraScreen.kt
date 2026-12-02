@@ -549,7 +549,6 @@ class CameraViewModel(
                 }
             }
 
-<<<<<<< HEAD
             val submitLocation = if (location.elapsedRealtimeNanos != null) {
                 location.copy(
                     submittedElapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos(),
@@ -558,13 +557,11 @@ class CameraViewModel(
                 location
             }
 
-=======
             // 旧回调隔离：上传完成时账号已切换则丢弃（photoId 属旧账号，不得入新账号草稿）
             if (AccountCallbackGuard.isStale(binding, accountSession.currentIdentity())) {
                 mutableActivity.value = BusinessActivity.IDLE
                 return@launch
             }
->>>>>>> origin/feat/account-session-bridge
             // 标记已发送：此后冻结内容不可变，重试即查询恢复（不重放）
             mutableActivity.value = BusinessActivity.SUBMITTING
             requestSent = true
@@ -577,17 +574,13 @@ class CameraViewModel(
                 ),
                 uploadState = UploadState.UPLOADED,
             )
-<<<<<<< HEAD
-            when (val outcome = submitCoordinator.submit(landmarkId, currentAttemptId, challenge, photoId, submitLocation)) {
-=======
-            val outcome = submitCoordinator.submit(landmarkId, currentAttemptId, challenge, photoId, location)
+            val outcome = submitCoordinator.submit(landmarkId, currentAttemptId, challenge, photoId, submitLocation)
             // 旧回调隔离：响应到达时账号已切换则丢弃，不更新新账号页面、不踢回登录页
             if (AccountCallbackGuard.isStale(binding, accountSession.currentIdentity())) {
                 mutableActivity.value = BusinessActivity.IDLE
                 return@launch
             }
             when (outcome) {
->>>>>>> origin/feat/account-session-bridge
                 is SubmitOutcome.Success -> onSuccess(outcome.receipt.checkInId)
                 is SubmitOutcome.Recovered -> onSuccess(outcome.receipt.checkInId)
                 is SubmitOutcome.ChallengeExpired -> onChallengeExpired(outcome)

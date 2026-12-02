@@ -43,28 +43,7 @@ class CheckInDraftStore(
 ) {
     private val appContext = context.applicationContext
 
-<<<<<<< HEAD
-    private val draftIdKey = stringPreferencesKey("draft_id")
-    private val landmarkIdKey = stringPreferencesKey("landmark_id")
-    private val photoPathKey = stringPreferencesKey("photo_path")
-    private val photoMimeKey = stringPreferencesKey("photo_mime")
-    private val photoSizeKey = longPreferencesKey("photo_size")
-    private val uploadedPhotoIdKey = stringPreferencesKey("uploaded_photo_id")
-    private val challengeIdKey = stringPreferencesKey("challenge_id")
-    private val challengeExpiresAtKey = longPreferencesKey("challenge_expires_at")
-    private val uploadStateKey = stringPreferencesKey("upload_state")
-    private val createdAtKey = longPreferencesKey("created_at")
-    private val updatedAtKey = longPreferencesKey("updated_at")
-    private val frozenLatKey = doublePreferencesKey("frozen_lat")
-    private val frozenLonKey = doublePreferencesKey("frozen_lon")
-    private val frozenAccuracyKey = floatPreferencesKey("frozen_accuracy")
-    private val frozenCapturedAtKey = longPreferencesKey("frozen_captured_at")
-    private val frozenSourceKey = stringPreferencesKey("frozen_source")
-    private val frozenElapsedRealtimeKey = longPreferencesKey("frozen_elapsed_realtime_nanos")
-    private val requestSentKey = booleanPreferencesKey("request_sent")
-=======
     private fun scope(accountId: String?): String = accountId?.let { "acc.$it." } ?: ""
->>>>>>> origin/feat/account-session-bridge
 
     private val activeAccountId: Flow<String?> =
         accountSession.context.map { it.identity?.accountId }
@@ -85,6 +64,7 @@ class CheckInDraftStore(
     private fun frozenAccuracyKey(scope: String) = floatPreferencesKey("${scope}frozen_accuracy")
     private fun frozenCapturedAtKey(scope: String) = longPreferencesKey("${scope}frozen_captured_at")
     private fun frozenSourceKey(scope: String) = stringPreferencesKey("${scope}frozen_source")
+    private fun frozenElapsedRealtimeKey(scope: String) = longPreferencesKey("${scope}frozen_elapsed_realtime_nanos")
     private fun requestSentKey(scope: String) = booleanPreferencesKey("${scope}request_sent")
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -105,7 +85,7 @@ class CheckInDraftStore(
                 source = prefs[frozenSourceKey(scope)]
                     ?.let { runCatching { LocationSourceKind.valueOf(it) }.getOrNull() }
                     ?: LocationSourceKind.UNKNOWN,
-                elapsedRealtimeNanos = prefs[frozenElapsedRealtimeKey],
+                elapsedRealtimeNanos = prefs[frozenElapsedRealtimeKey(scope)],
             )
         } else {
             null
@@ -159,34 +139,20 @@ class CheckInDraftStore(
                 ?: prefs.remove(challengeExpiresAtKey(scope))
             val frozen = draft.frozenLocation
             if (frozen != null) {
-<<<<<<< HEAD
-                prefs[frozenLatKey] = frozen.point.latitude
-                prefs[frozenLonKey] = frozen.point.longitude
-                prefs[frozenAccuracyKey] = frozen.accuracyMeters
-                prefs[frozenCapturedAtKey] = frozen.capturedAt.toEpochMilliseconds()
-                prefs[frozenSourceKey] = frozen.source.name
-                frozen.elapsedRealtimeNanos?.let { prefs[frozenElapsedRealtimeKey] = it }
-                    ?: prefs.remove(frozenElapsedRealtimeKey)
-            } else {
-                prefs.remove(frozenLatKey)
-                prefs.remove(frozenLonKey)
-                prefs.remove(frozenAccuracyKey)
-                prefs.remove(frozenCapturedAtKey)
-                prefs.remove(frozenSourceKey)
-                prefs.remove(frozenElapsedRealtimeKey)
-=======
                 prefs[frozenLatKey(scope)] = frozen.point.latitude
                 prefs[frozenLonKey(scope)] = frozen.point.longitude
                 prefs[frozenAccuracyKey(scope)] = frozen.accuracyMeters
                 prefs[frozenCapturedAtKey(scope)] = frozen.capturedAt.toEpochMilliseconds()
                 prefs[frozenSourceKey(scope)] = frozen.source.name
+                frozen.elapsedRealtimeNanos?.let { prefs[frozenElapsedRealtimeKey(scope)] = it }
+                    ?: prefs.remove(frozenElapsedRealtimeKey(scope))
             } else {
                 prefs.remove(frozenLatKey(scope))
                 prefs.remove(frozenLonKey(scope))
                 prefs.remove(frozenAccuracyKey(scope))
                 prefs.remove(frozenCapturedAtKey(scope))
                 prefs.remove(frozenSourceKey(scope))
->>>>>>> origin/feat/account-session-bridge
+                prefs.remove(frozenElapsedRealtimeKey(scope))
             }
             prefs[uploadStateKey(scope)] = draft.uploadState.name
             prefs[createdAtKey(scope)] = draft.createdAt.toEpochMilliseconds()

@@ -153,7 +153,7 @@ class CheckInApi(
         val response = execute(
             Request.Builder()
                 .url("$rootUrl/checkin-photos/$encodedId")
-                .header("Authorization", "Bearer $authToken")
+                .header("Authorization", authorizationHeader())
                 .delete()
                 .build(),
         )
