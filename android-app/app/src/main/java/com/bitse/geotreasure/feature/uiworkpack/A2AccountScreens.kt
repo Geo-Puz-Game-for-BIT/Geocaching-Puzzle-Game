@@ -102,6 +102,9 @@ fun LoginRegisterWorkpackScreen(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            // 可交互小白猫（p5.js 预览设计）：标题上方横向小路 + 绿树 + 来回踱步小猫，
+            // 点击弹三句随机气泡并播放慵懒猫叫；独立区域不与 BrandHeader 重叠。
+            CatOnPath()
             Text(
                 if (isRegister) "注册新账号" else "登录拼迹",
                 style = MaterialTheme.typography.headlineSmall,

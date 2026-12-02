@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>登录页 · 可交互小白猫预览（p5.js）</title>
+<script src="https://cdn.jsdelivr.net/npm/p5@1.9.4/lib/p5.min.js"></script>
+<style>
+  :root { --brand:#00634D; --brand-soft:#E6EDE5; --ink:#123A2E; --paper:#F8F7F2; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#dfe6df; font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; display:flex; justify-content:center; padding:24px; }
+  .phone { width:390px; background:var(--paper); border-radius:28px; overflow:hidden; box-shadow:0 18px 50px rgba(0,0,0,.18); position:relative; }
+  .brand { height:96px; background:linear-gradient(135deg,#00634D,#0a8a68); color:#fff; display:flex; align-items:center; padding:0 20px; }
+  .brand h1 { font-size:19px; margin:0; letter-spacing:1px; }
+  .stage { position:relative; height:190px; background:var(--brand-soft); overflow:hidden; }
+  #catcanvas { position:absolute; inset:0; }
+  .bubble { position:absolute; display:none; background:#fff; color:var(--ink); border:1px solid #cfe0d3; border-radius:14px; padding:8px 12px; font-size:13px; box-shadow:0 4px 12px rgba(0,99,77,.15); white-space:nowrap; pointer-events:none; }
+  .form { padding:22px 26px 30px; }
+  .form h2 { text-align:center; color:var(--ink); font-size:21px; margin:0 0 4px; }
+  .form p { text-align:center; color:#6b8075; font-size:12px; margin:0 0 26px; }
+  .field { width:100%; height:46px; border:1px solid #cfe0d3; border-radius:10px; background:#fff; margin-bottom:14px; padding:0 14px; color:#6b8075; font-size:13px; display:flex; align-items:center; }
+  .btn { width:100%; height:46px; border:none; border-radius:10px; background:var(--brand); color:#fff; font-size:15px; font-weight:600; cursor:pointer; }
+  .hint { text-align:center; color:#6b8075; font-size:12px; margin-top:16px; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="brand"><h1>拼迹 · 校园寻宝</h1></div>
+  <div class="stage" id="stage">
+    <div id="catcanvas"></div>
+    <div class="bubble" id="bubble"></div>
+  </div>
+  <div class="form">
+    <h2>登录拼迹</h2>
+    <p>发现校园的另一面</p>
+    <div class="field">学号 / 用户名</div>
+    <div class="field">密码</div>
+    <button class="btn">登录</button>
+    <div class="hint">没有账号？去注册</div>
+  </div>
+</div>
+<script>
+// p5.js 预览：横向小路 + 左侧绿树 + 来回踱步的可交互小白猫
+const WORDS = ['喵~','快登陆吧~','一起寻宝吧~'];
+let catX, dir = 1, bubbleUntil = 0, lastTap = 0;
+const ROAD_Y = 132, CAT_Y = 108, X_MIN = 76, X_MAX = 340;
+
+function setup() {
+  const c = createCanvas(390, 190);
+  c.parent('catcanvas');
+  catX = 150;
+  textFont('PingFang SC, Microsoft YaHei, sans-serif');
+}
+
+function draw() {
+  clear();
+  // 小路（浅色横带 + 虚线中线）
+  noStroke(); fill(222, 229, 217); rect(0, ROAD_Y, 390, 190 - ROAD_Y);
+  stroke(255,255,255,180); strokeWeight(2); drawingContext.setLineDash([8,8]);
+  line(0, ROAD_Y + 26, 390, ROAD_Y + 26); drawingContext.setLineDash([]);
+  noStroke();
+  // 左侧绿树（三层叶团 + 树干）
+  fill(110, 82, 58); rect(38, ROAD_Y - 8, 10, 20, 3);
+  fill(28, 122, 80); circle(43, ROAD_Y - 26, 46);
+  fill(38, 145, 94); circle(30, ROAD_Y - 34, 34); circle(57, ROAD_Y - 36, 36);
+  fill(56, 168, 110); circle(43, ROAD_Y - 48, 30);
+  // 小猫踱步
+  catX += 0.55 * dir;
+  if (catX > X_MAX) { catX = X_MAX; dir = -1; }
+  if (catX < X_MIN) { catX = X_MIN; dir = 1; }
+  drawCat(catX, CAT_Y + Math.sin(frameCount * 0.12) * 1.5, dir);
+  // 气泡超时收起（每次点击只弹一次）
+  if (bubbleUntil && millis() > bubbleUntil) {
+    document.getElementById('bubble').style.display = 'none';
+    bubbleUntil = 0;
+  }
+}
+
+function drawCat(x, y, d) {
+  push(); translate(x, y); scale(d, 1);
+  noStroke();
+  // 尾巴（轻摆）
+  stroke(245); strokeWeight(6); strokeCap(ROUND); noFill();
+  beginShape(); vertex(-20, 4); bezierVertex(-34, 2, -34, -14, -26, -12); endShape();
+  noStroke(); fill(252);
+  // 身体 + 头
+  ellipse(0, 4, 34, 24); circle(14, -8, 22);
+  // 耳朵
+  triangle(6,-16, 10,-28, 16,-18); triangle(18,-18, 24,-28, 26,-15);
+  // 眼睛（闭眼慵懒）
+  stroke(90); strokeWeight(1.5); noFill();
+  arc(11,-8,5,3,0,PI); arc(19,-8,5,3,0,PI);
+  // 鼻子
+  noStroke(); fill(230,150,160); circle(15,-4,2.5);
+  // 爪子
+  fill(252); ellipse(-8,16,8,5); ellipse(8,16,8,5);
+  pop();
+}
+
+function mousePressed() {
+  const r = document.getElementById('stage').getBoundingClientRect();
+  const mx = mouseX, my = mouseY - 0; // p5 坐标相对 canvas
+  if (Math.abs(mx - catX) < 34 && Math.abs(my - CAT_Y) < 34) {
+    const now = millis();
+    if (now - lastTap < 300) return; // 防连点
+    lastTap = now;
+    const b = document.getElementById('bubble');
+    b.textContent = WORDS[Math.floor(Math.random() * WORDS.length)];
+    b.style.display = 'block';
+    b.style.left = Math.max(8, Math.min(300, mx - 30)) + 'px';
+    b.style.top = Math.max(4, my - 44) + 'px';
+    bubbleUntil = now + 1600;
+    meow();
+  }
+}
+
+// Web Audio 合成慵懒「喵~」：两段滑音 + 轻微颤音，低通柔化
+let actx;
+function meow() {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = actx.currentTime;
+    const osc = actx.createOscillator(), gain = actx.createGain(), lp = actx.createBiquadFilter();
+    osc.type = 'sawtooth';
+    lp.type = 'lowpass'; lp.frequency.value = 1200;
+    osc.frequency.setValueAtTime(520, t);
+    osc.frequency.exponentialRampToValueAtTime(680, t + 0.12);
+    osc.frequency.exponentialRampToValueAtTime(430, t + 0.55);
+    // 慵懒颤音
+    const lfo = actx.createOscillator(), lg = actx.createGain();
+    lfo.frequency.value = 11; lg.gain.value = 14; lfo.connect(lg); lg.connect(osc.frequency); lfo.start(t); lfo.stop(t + 0.6);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.16, t + 0.08);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.62);
+    osc.connect(lp); lp.connect(gain); gain.connect(actx.destination);
+    osc.start(t); osc.stop(t + 0.65);
+  } catch (e) { /* 静默降级 */ }
+}
+</script>
+</body>
+</html>
