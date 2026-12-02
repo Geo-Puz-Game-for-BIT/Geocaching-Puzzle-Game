@@ -91,7 +91,6 @@ import com.bitse.geotreasure.core.ui.components.AppTabBar
 import com.bitse.geotreasure.core.ui.components.BannerBar
 import com.bitse.geotreasure.core.ui.components.BannerTone
 import com.bitse.geotreasure.core.ui.components.BrandHeader
-import com.bitse.geotreasure.core.ui.components.CampusSegmentedControl
 import com.bitse.geotreasure.core.ui.components.LandmarkImage
 import com.bitse.geotreasure.core.ui.components.ProtoMetaRow
 import com.bitse.geotreasure.core.ui.components.REVEAL_HINT_TEXT
@@ -102,6 +101,7 @@ import com.bitse.geotreasure.core.ui.theme.MapCanvas
 import com.bitse.geotreasure.core.ui.theme.OnSurface
 import com.bitse.geotreasure.core.ui.theme.OnSurfaceVariant
 import com.bitse.geotreasure.core.ui.theme.Primary
+import com.bitse.geotreasure.core.ui.theme.OnPrimary
 import com.bitse.geotreasure.core.ui.theme.PrimaryContainer
 import com.bitse.geotreasure.core.ui.theme.Radius
 import com.bitse.geotreasure.core.ui.theme.Surface as BrandSurface
@@ -121,9 +121,6 @@ import com.bitse.geotreasure.core.map.CampusTransitReviewLoader
 import com.bitse.geotreasure.core.map.CampusMapViewMode
 import kotlinx.coroutines.delay
 
-// 开发者调试入口：隐藏（A3 要求限定 debug 构建；代码保留，改 true 即恢复）。
-private const val SHOW_DEV_DEBUG_ENTRY = false
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MapScreen(
@@ -133,8 +130,18 @@ fun MapScreen(
     onOpenRecords: () -> Unit,
     onOpenAccount: (() -> Unit)? = null,
     onOpenWorkpack: (() -> Unit)? = null,
+    /** 设置页「开发者调试」入口请求展开面板（地图页本身不显示调试按钮）。 */
+    openDebugPanel: Boolean = false,
+    onDebugPanelConsumed: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    // 设置页「开发者调试」入口：外部请求到达时展开面板，并清除请求标志
+    LaunchedEffect(openDebugPanel) {
+        if (openDebugPanel && !uiState.debugPanelExpanded) {
+            viewModel.onAction(MapAction.ToggleDebugPanel)
+        }
+        if (openDebugPanel) onDebugPanelConsumed()
+    }
     val context = LocalContext.current
     val activity = context.findActivity()
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -255,8 +262,6 @@ fun MapScreen(
     }
 
     // P01 原型结构：品牌头图 + 地图内容区 + 原型底卡 + 底部三 Tab（探索/拼图/我的）
-    var selectedCampus by remember { mutableStateOf(com.bitse.geotreasure.core.model.CampusZone.SOUTH) }
-    LaunchedEffect(experienceState.browsingZone) { experienceState.browsingZone?.let {selectedCampus=it} }
     Column(Modifier.fillMaxSize()) {
     Box(Modifier.fillMaxWidth().weight(1f)) {
         val shouldUseAmap = !uiState.usingDemoMap && uiState.privacyAccepted
@@ -327,22 +332,22 @@ fun MapScreen(
                     .padding(horizontal = 16.dp, vertical = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                CampusSegmentedControl(
-                    selected = selectedCampus,
-                    onSelect = { zone ->
-                        selectedCampus = zone
-                        viewModel.onAction(MapAction.ClearSelection)
-                        mapExperience.selectView(MapViewMode.CAMPUS,zone.takeIf {it!=experienceState.roomFlow.room})
-                    },
-                )
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
                     listOf(MapViewMode.GLOBAL to "全局",MapViewMode.CAMPUS to "当前校区",MapViewMode.FOLLOW to "跟随自己").forEach { (mode,label) ->
+                        val selectedView = experienceState.viewMode==mode.toControllerMode() && experienceState.previewZone==null
                         OutlinedButton(
                             onClick={viewModel.onAction(MapAction.ClearSelection);mapExperience.selectView(mode)},
                             enabled=mode==MapViewMode.GLOBAL || (experienceState.cameraZone!=null && experienceState.cameraLocation!=null),
                             modifier=Modifier.weight(1f),
                             contentPadding=androidx.compose.foundation.layout.PaddingValues(horizontal=4.dp,vertical=8.dp),
-                        ) { Text(label+if(experienceState.viewMode==mode.toControllerMode() && experienceState.previewZone==null) " ✓" else "",fontSize=12.sp) }
+                            colors=androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                                containerColor=if(selectedView) Primary else androidx.compose.ui.graphics.Color.Transparent,
+                                contentColor=if(selectedView) OnPrimary else MaterialTheme.colorScheme.onSurface,
+                            ),
+                            border=androidx.compose.foundation.BorderStroke(
+                                1.dp, if(selectedView) Primary else MaterialTheme.colorScheme.outline,
+                            ),
+                        ) { Text(label,fontSize=12.sp,color=if(selectedView) OnPrimary else MaterialTheme.colorScheme.onSurface) }
                     }
                 }
                 Text(when {
@@ -387,11 +392,7 @@ fun MapScreen(
                     modifier = Modifier.clip(RoundedCornerShape(12.dp)),
                 )
             }
-            if (SHOW_DEV_DEBUG_ENTRY && uiState.debugEnabled) {
-                OutlinedButton(onClick = { viewModel.onAction(MapAction.ToggleDebugPanel) }) {
-                    Text(if (uiState.debugPanelExpanded) "关闭开发者调试" else "开发者调试")
-                }
-                if (uiState.debugPanelExpanded) {
+            if (uiState.debugPanelExpanded) {
                     if (onOpenWorkpack != null) {
                         OutlinedButton(onClick = onOpenWorkpack) {
                             Text("A 工作包演示（三视野/门/账号/生命周期）")
@@ -433,7 +434,6 @@ fun MapScreen(
                         },
                     )
                 }
-            }
         }
 
         if (uiState.isLoading) {

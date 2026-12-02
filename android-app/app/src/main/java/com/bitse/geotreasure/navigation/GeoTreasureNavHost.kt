@@ -5,6 +5,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -33,6 +36,8 @@ fun GeoTreasureNavHost() {
     val navController = rememberNavController()
     val application = LocalContext.current.applicationContext as GeoTreasureApplication
     val container = application.container
+    // 设置页「开发者调试」入口：从我的页跳地图时展开调试面板（面板本身在地图页，入口不在地图显示）
+    var debugPanelOpen by remember { mutableStateOf(false) }
     // 真实账号态（D 的 AccountSession）：我的页面账号名随登录/换号刷新
     val accountContext by container.accountSession.context.collectAsState()
 
@@ -56,6 +61,8 @@ fun GeoTreasureNavHost() {
                 onOpenRecords = { navController.navigate(AppRoutes.RECORDS) },
                 onOpenAccount = { navController.navigate(AppRoutes.ACCOUNT) },
                 onOpenWorkpack = { navController.navigate(AppRoutes.WORKPACK) },
+                openDebugPanel = debugPanelOpen,
+                onDebugPanelConsumed = { debugPanelOpen = false },
             )
         }
         composable(
@@ -175,6 +182,12 @@ fun GeoTreasureNavHost() {
                     }
                 },
                 onOpenPuzzle = { navController.navigate(AppRoutes.puzzle(LiangxiangTreasureCatalog.PUZZLE_ID)) },
+                onSwitchAccount = { navController.navigate(AppRoutes.ACCOUNT) },
+                onLogout = { navController.navigate(AppRoutes.ACCOUNT) },
+                onOpenDebug = {
+                    debugPanelOpen = true
+                    navController.navigate(AppRoutes.MAP) { popUpTo(AppRoutes.MAP) { inclusive = false }; launchSingleTop = true }
+                },
             )
         }
         // 账号中心（正式产品入口，2026-12-01）：地图右上头像进入；登录/恢复/锁定为正式 UI

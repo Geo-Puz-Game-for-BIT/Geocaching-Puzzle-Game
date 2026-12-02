@@ -25,6 +25,10 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.SwitchAccount
+import androidx.compose.material.icons.outlined.Logout
+import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -63,6 +67,9 @@ import com.bitse.geotreasure.core.ui.theme.AppText
 import com.bitse.geotreasure.core.ui.theme.ErrorRed
 import com.bitse.geotreasure.core.ui.theme.OnSurfaceVariant
 import com.bitse.geotreasure.core.ui.theme.Primary
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
 import com.bitse.geotreasure.core.ui.theme.Radius
 import com.bitse.geotreasure.core.ui.theme.RewardGold
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -173,9 +180,14 @@ fun RecordsScreen(
     onBack: () -> Unit,
     onOpenMap: () -> Unit,
     onOpenPuzzle: () -> Unit,
+    /** 设置页动作：切换账号 / 退出登录（均走账号中心）、开发者调试（跳地图展开调试面板）。 */
+    onSwitchAccount: () -> Unit = {},
+    onLogout: () -> Unit = {},
+    onOpenDebug: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    var showSettings by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color(0xFFF8F7F2),
@@ -185,6 +197,9 @@ fun RecordsScreen(
                 title = "我的记录",
                 subtitle = "${accountId.ifBlank { "未登录" }} · 已收 ${state.shards}/12 块碎片 · 照片 ${state.photos.size} 张",
                 onBack = onBack,
+                actionIcon = Icons.Outlined.Settings,
+                actionDescription = "设置",
+                onAction = { showSettings = true },
             )
         },
         bottomBar = {
@@ -246,6 +261,37 @@ fun RecordsScreen(
             onConfirm = { viewModel.onAction(RecordsAction.ConfirmDelete) },
             onDismiss = { viewModel.onAction(RecordsAction.CancelDelete) },
         )
+    }
+
+    if (showSettings) {
+        AlertDialog(
+            onDismissRequest = { showSettings = false },
+            title = { Text("设置") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    SettingsItem(icon = Icons.Outlined.SwitchAccount, label = "切换账号") {
+                        showSettings = false; onSwitchAccount()
+                    }
+                    SettingsItem(icon = Icons.Outlined.Logout, label = "退出登录") {
+                        showSettings = false; onLogout()
+                    }
+                    SettingsItem(icon = Icons.Outlined.Build, label = "开发者调试") {
+                        showSettings = false; onOpenDebug()
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showSettings = false }) { Text("关闭") } },
+        )
+    }
+}
+
+@Composable
+private fun SettingsItem(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+    Surface(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), color = androidx.compose.ui.graphics.Color.Transparent) {
+        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(icon, contentDescription = null, tint = Primary, modifier = Modifier.size(20.dp))
+            Text(label, style = MaterialTheme.typography.bodyLarge, color = OnSurface)
+        }
     }
 }
 
