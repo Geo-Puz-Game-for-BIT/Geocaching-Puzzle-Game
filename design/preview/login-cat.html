@@ -3,8 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>登录页 · 可交互小白猫预览（p5.js）</title>
-<script src="https://cdn.jsdelivr.net/npm/p5@1.9.4/lib/p5.min.js"></script>
+<title>登录页 · 小白猫场景（SVG 矢量版预览）</title>
 <style>
   :root { --brand:#00634D; --brand-soft:#E6EDE5; --ink:#123A2E; --paper:#F8F7F2; }
   * { box-sizing:border-box; }
@@ -12,10 +11,26 @@
   .phone { width:390px; background:var(--paper); border-radius:28px; overflow:hidden; box-shadow:0 18px 50px rgba(0,0,0,.18); position:relative; }
   .brand { height:96px; background:linear-gradient(135deg,#00634D,#0a8a68); color:#fff; display:flex; align-items:center; padding:0 20px; }
   .brand h1 { font-size:19px; margin:0; letter-spacing:1px; }
-  .stage { position:relative; height:190px; background:var(--brand-soft); overflow:hidden; }
-  #catcanvas { position:absolute; inset:0; }
-  .bubble { position:absolute; display:none; background:#fff; color:var(--ink); border:1px solid #cfe0d3; border-radius:14px; padding:8px 12px; font-size:13px; box-shadow:0 4px 12px rgba(0,99,77,.15); white-space:nowrap; pointer-events:none; }
-  .form { padding:22px 26px 30px; }
+  .stage { position:relative; width:100%; background:var(--brand-soft); overflow:hidden; }
+  .stage svg.scene { display:block; width:100%; height:auto; }
+  /* 主猫层：从 SVG 中分离出来做位移动画；场景里的主猫节点隐藏，残影保持静态 */
+  #catMover { animation: stroll 8.4s ease-in-out infinite alternate; transform-origin:center; cursor:pointer; }
+  @keyframes stroll { from { transform:translateX(-118px); } to { transform:translateX(118px); } }
+  /* 眨眼：眼睛组按 3.4s 周期切换 */
+  #eyesOpen { animation: blinkOpen 3.4s steps(1) infinite; }
+  #eyesShut { animation: blinkShut 3.4s steps(1) infinite; opacity:0; }
+  @keyframes blinkOpen { 0%,95% { opacity:1; } 96%,100% { opacity:0; } }
+  @keyframes blinkShut { 0%,95% { opacity:0; } 96%,100% { opacity:1; } }
+  /* 四肢摆动 */
+  .legA { animation: swingA 0.9s ease-in-out infinite alternate; transform-origin:center top; }
+  .legB { animation: swingB 0.9s ease-in-out infinite alternate; transform-origin:center top; }
+  @keyframes swingA { from { transform:rotate(-7deg); } to { transform:rotate(7deg); } }
+  @keyframes swingB { from { transform:rotate(7deg); } to { transform:rotate(-7deg); } }
+  /* 尾巴摇摆 */
+  #tail { animation: tailWag 1.6s ease-in-out infinite alternate; transform-origin:450px 300px; }
+  @keyframes tailWag { from { transform:rotate(-7deg); } to { transform:rotate(7deg); } }
+  .bubble { position:absolute; display:none; background:#fff; color:var(--ink); border:1px solid #cfe0d3; border-radius:14px; padding:8px 12px; font-size:13px; box-shadow:0 4px 12px rgba(0,99,77,.15); white-space:nowrap; pointer-events:none; z-index:10; }
+  .form { padding:8px 26px 30px; }
   .form h2 { text-align:center; color:var(--ink); font-size:21px; margin:0 0 4px; }
   .form p { text-align:center; color:#6b8075; font-size:12px; margin:0 0 26px; }
   .field { width:100%; height:46px; border:1px solid #cfe0d3; border-radius:10px; background:#fff; margin-bottom:14px; padding:0 14px; color:#6b8075; font-size:13px; display:flex; align-items:center; }
@@ -27,7 +42,103 @@
 <div class="phone">
   <div class="brand"><h1>拼迹 · 校园寻宝</h1></div>
   <div class="stage" id="stage">
-    <div id="catcanvas"></div>
+    <svg class="scene" id="scene" viewBox="0 0 1080 617" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="grassFar" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#E4F0C4"/><stop offset="1" stop-color="#D2E5A8"/>
+        </linearGradient>
+        <linearGradient id="roadGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#DDD9D1"/><stop offset="1" stop-color="#CFCDC4"/>
+        </linearGradient>
+        <linearGradient id="grassNear" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#CBE096"/><stop offset="1" stop-color="#B9D47E"/>
+        </linearGradient>
+        <g id="grassTuft">
+          <path d="M 0,0 Q -5,-18 -10,-24 Q -3,-20 0,-8 Q 3,-22 10,-30 Q 6,-16 5,0 Z" fill="#88B95C"/>
+          <path d="M -12,0 Q -18,-13 -22,-17 Q -14,-14 -11,-3 Z" fill="#9BC96C"/>
+          <path d="M 8,0 Q 14,-14 19,-19 Q 12,-15 10,-3 Z" fill="#7FAE54"/>
+        </g>
+        <g id="flower">
+          <circle cx="0" cy="-7" r="5"/><circle cx="7" cy="-2" r="5"/><circle cx="4" cy="6" r="5"/>
+          <circle cx="-4" cy="6" r="5"/><circle cx="-7" cy="-2" r="5"/>
+          <circle cx="0" cy="0" r="3.4" fill="#FFE9A3" stroke="none"/>
+        </g>
+        <!-- 完整小猫（用于残影与主猫） -->
+        <g id="catShape">
+          <path id="tail" d="M 452,308 C 430,296 410,272 404,246 C 400,228 408,216 419,216 C 430,216 434,227 430,240 C 424,262 440,282 462,292"
+                fill="none" stroke="#8C8C84" stroke-width="16" stroke-linecap="round"/>
+          <path d="M 452,308 C 430,296 410,272 404,246 C 400,228 408,216 419,216 C 430,216 434,227 430,240 C 424,262 440,282 462,292"
+                fill="none" stroke="#FFFDF8" stroke-width="12.5" stroke-linecap="round"/>
+          <path d="M 474,338 C 470,362 460,380 450,390 C 445,395 449,401 456,401 L 474,401 C 479,397 481,380 483,364 Z" fill="#F1F0EA" stroke="#A9A9A1" stroke-width="1.6"/>
+          <path d="M 428,300 C 434,276 462,258 504,254 C 550,250 590,260 610,278 C 620,287 625,299 620,313 C 614,328 596,340 562,344 C 522,349 478,342 452,330 C 438,323 429,312 428,300 Z"
+                fill="#FFFDF8" stroke="#8C8C84" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M 470,338 C 495,350 540,351 570,341 C 560,352 530,357 500,354 Z" fill="#F6EFE9" opacity="0.75"/>
+          <rect class="legA" x="481" y="334" width="6" height="13" rx="3" fill="#FFFDF8" stroke="#8C8C84" stroke-width="1.2"/>
+          <rect class="legB" x="593" y="318" width="6" height="13" rx="3" fill="#FFFDF8" stroke="#8C8C84" stroke-width="1.2"/>
+          <rect class="legB" x="471" y="338" width="6" height="13" rx="3" fill="#F1F0EA" stroke="#A9A9A1" stroke-width="1"/>
+          <rect class="legA" x="583" y="320" width="6" height="13" rx="3" fill="#F1F0EA" stroke="#A9A9A1" stroke-width="1"/>
+          <circle cx="454" cy="397" r="2.6" fill="#F1C6CF"/><circle cx="504" cy="396" r="2.6" fill="#F1C6CF"/>
+          <circle cx="657" cy="386" r="2.6" fill="#F1C6CF"/><circle cx="622" cy="373" r="2" fill="#EBD9DE"/>
+          <ellipse cx="641" cy="271" rx="34" ry="30" fill="#FFFDF8" stroke="#8C8C84" stroke-width="2.2"/>
+          <path d="M 619,251 L 614,224 L 637,245 Z" fill="#FFFDF8" stroke="#8C8C84" stroke-width="2.1" stroke-linejoin="round"/>
+          <path d="M 648,244 L 663,222 L 669,252 Z" fill="#FFFDF8" stroke="#8C8C84" stroke-width="2.1" stroke-linejoin="round"/>
+          <path d="M 622,248 L 619,234 L 631,246 Z" fill="#F4C2CD"/>
+          <path d="M 651,246 L 662,232 L 665,250 Z" fill="#F4C2CD"/>
+          <g id="eyesOpen"><ellipse cx="652" cy="269" rx="3.4" ry="3.8" fill="#4A4A46"/><circle cx="653.2" cy="267.8" r="1.1" fill="#FFFFFF"/></g>
+          <g id="eyesShut"><path d="M 647,269 L 658,269 M 663,269 L 674,269" stroke="#4A4A46" stroke-width="1.6" stroke-linecap="round"/></g>
+          <circle cx="669" cy="280" r="2.1" fill="#E896A2"/>
+          <path d="M 669,282 L 669,286 M 669,286 Q 665,290 661,286 M 669,286 Q 673,290 677,286" fill="none" stroke="#9C7B79" stroke-width="1.2" stroke-linecap="round"/>
+          <g stroke="#BEBEB8" stroke-width="1" stroke-linecap="round">
+            <line x1="660" y1="279" x2="686" y2="274"/><line x1="660" y1="283" x2="687" y2="283"/>
+            <line x1="624" y1="279" x2="602" y2="274"/><line x1="624" y1="283" x2="601" y2="283"/>
+          </g>
+          <ellipse cx="620" cy="300" rx="11" ry="7" fill="#FFFFFF" opacity="0.85"/>
+        </g>
+      </defs>
+
+      <!-- 场景（与 cat-scene.svg 一致，主猫留空由动画层填） -->
+      <rect width="1080" height="617" fill="#FFFFFF"/>
+      <rect x="0" y="300" width="1080" height="52" fill="url(#grassFar)"/>
+      <rect x="0" y="348" width="1080" height="114" fill="url(#roadGrad)"/>
+      <path d="M 0,470 L 0,440 Q 60,418 130,428 Q 210,410 300,426 Q 340,414 366,430 L 366,470 Z" fill="url(#grassNear)"/>
+      <path d="M 690,470 L 690,430 Q 740,412 820,424 Q 920,408 1010,426 Q 1050,418 1080,432 L 1080,470 Z" fill="url(#grassNear)"/>
+
+      <g>
+        <path d="M 84,160 L 94,160 L 96,312 L 82,312 Z" fill="#9A6647"/>
+        <g fill="none" stroke="#9A6647" stroke-width="7" stroke-linecap="round">
+          <path d="M 90,228 L 58,196"/><path d="M 90,228 L 124,199"/><path d="M 90,248 L 70,226"/>
+        </g>
+        <ellipse cx="90" cy="118" rx="43" ry="47" fill="#A3C469"/>
+        <ellipse cx="55" cy="180" rx="47" ry="41" fill="#A3C469"/>
+        <ellipse cx="126" cy="180" rx="44" ry="39" fill="#A3C469"/>
+        <ellipse cx="90" cy="162" rx="63" ry="49" fill="#A3C469"/>
+        <ellipse cx="74" cy="146" rx="18" ry="13" fill="#B4D17E" opacity="0.55"/>
+      </g>
+
+      <g stroke="#82BCE8" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M 372,314 L 202,314 M 202,314 L 228,296 M 202,314 L 228,332"/>
+        <path d="M 706,314 L 876,314 M 876,314 L 850,296 M 876,314 L 850,332"/>
+      </g>
+
+      <!-- 左右残影（静态） -->
+      <g opacity="0.26">
+        <use xlink:href="#catShape" transform="translate(-250,4) scale(0.92)"/>
+        <use xlink:href="#catShape" transform="translate(1350,4) scale(-0.92,0.92)"/>
+      </g>
+
+      <!-- 主猫（动画层，可点击） -->
+      <g id="catMover">
+        <ellipse cx="536" cy="404" rx="158" ry="9" fill="#5A5A50" opacity="0.16"/>
+        <use xlink:href="#catShape"/>
+        <circle id="hitArea" cx="530" cy="290" r="120" fill="transparent"/>
+      </g>
+
+      <g transform="translate(30,318)"><use xlink:href="#grassTuft"/><use xlink:href="#grassTuft" transform="translate(26,5) scale(0.8)"/><use xlink:href="#grassTuft" transform="translate(52,2) scale(1.1)"/></g>
+      <g transform="translate(120,330)" fill="#FFFFFF"><use xlink:href="#flower"/><use xlink:href="#flower" transform="translate(18,4) scale(0.8)" fill="#F6B8C6"/></g>
+      <g transform="translate(982,318)"><use xlink:href="#grassTuft"/><use xlink:href="#grassTuft" transform="translate(-24,4) scale(0.85)"/><use xlink:href="#grassTuft" transform="translate(20,2) scale(1.05)"/></g>
+      <g transform="translate(966,330)" fill="#FFFFFF"><use xlink:href="#flower" transform="scale(0.85)"/><use xlink:href="#flower" transform="translate(-16,3) scale(0.7)" fill="#F6B8C6"/></g>
+      <circle cx="1016" cy="316" r="4" fill="#F0A24B"/>
+    </svg>
     <div class="bubble" id="bubble"></div>
   </div>
   <div class="form">
@@ -40,204 +151,41 @@
   </div>
 </div>
 <script>
-// p5.js 预览：横向小路 + 左侧带枝条的绿树 + 地面花草 + 四肢摆动/尾巴摇摆/会眨眼的小白猫
+// 点击小猫弹气泡（三句随机，每次点击只弹一次）+ 慵懒猫叫
 const WORDS = ['喵~','快登陆吧~','一起寻宝吧~'];
-let catX, dir = 1, bubbleUntil = 0, lastTap = 0;
-const ROAD_Y = 132, CAT_Y = 108, X_MIN = 76, X_MAX = 340;
-// 固定花草坐标（不随帧随机闪烁）：[x, y, 类型, 色相]
-const GRASS = [
-  [104,150,0],[128,146,1],[156,152,0],[182,147,1],[210,151,0],[238,146,1],
-  [266,152,0],[294,147,1],[322,151,0],[348,146,1],[90,164,1],[140,167,0],
-  [196,163,0],[252,167,1],[308,163,0],[344,166,1]
-];
-const FLOWERS = [
-  [118,139,'#F4A6B8'],[172,143,'#F6D365'],[228,138,'#B9A7E8'],
-  [284,142,'#F4A6B8'],[330,137,'#F6D365'],[202,158,'#B9A7E8']
-];
-
-function setup() {
-  const c = createCanvas(390, 190);
-  c.parent('catcanvas');
-  catX = 150;
-  textFont('PingFang SC, Microsoft YaHei, sans-serif');
-}
-
-function draw() {
-  clear();
-  // 草地底色（上半）
-  noStroke(); fill(226, 238, 220); rect(0, 0, 390, ROAD_Y);
-  // 小路（浅色横带 + 虚线中线）
-  fill(222, 229, 217); rect(0, ROAD_Y, 390, 190 - ROAD_Y);
-  stroke(255,255,255,190); strokeWeight(2); drawingContext.setLineDash([8,8]);
-  line(0, ROAD_Y + 24, 390, ROAD_Y + 24); drawingContext.setLineDash([]);
-  noStroke();
-
-  // 地面花草
-  drawGroundPlants();
-
-  // 左侧绿树（树干 + 分叉枝条 + 五团叶）
-  drawTree(43, ROAD_Y);
-
-  // 小猫踱步（往复，速度适中）
-  catX += 0.55 * dir;
-  if (catX > X_MAX) { catX = X_MAX; dir = -1; }
-  if (catX < X_MIN) { catX = X_MIN; dir = 1; }
-  drawCat(catX, CAT_Y + Math.sin(frameCount * 0.12) * 1.5, dir);
-
-  // 气泡超时收起（每次点击只弹一次）
-  if (bubbleUntil && millis() > bubbleUntil) {
-    document.getElementById('bubble').style.display = 'none';
-    bubbleUntil = 0;
-  }
-}
-
-function drawGroundPlants() {
-  noStroke();
-  // 草丛：两片细叶 + 一小撮
-  GRASS.forEach(function(g) {
-    const x = g[0], y = g[1];
-    fill(g[2] ? 96 : 112, g[2] ? 158 : 140, g[2] ? 104 : 84);
-    push(); translate(x, y);
-    triangle(-4,0, -1,-9, 1,0);
-    triangle(0,0, 4,-11, 6,0);
-    triangle(-7,0, -5,-6, -3,0);
-    pop();
-  });
-  // 小花：五瓣 + 花心
-  FLOWERS.forEach(function(f) {
-    const x = f[0], y = f[1];
-    stroke(90,140,95); strokeWeight(1);
-    line(x, y+10, x, y+2);
-    noStroke(); fill(f[2]);
-    for (let a = 0; a < 5; a++) {
-      const ang = a * TWO_PI / 5;
-      circle(x + Math.cos(ang)*4, y + Math.sin(ang)*4, 5);
-    }
-    fill(255, 236, 160); circle(x, y, 3.5);
-  });
-}
-
-function drawTree(x, groundY) {
-  // 树干
-  stroke(108, 80, 56); strokeWeight(9); strokeCap(ROUND);
-  line(x, groundY, x - 1, groundY - 30);
-  // 枝条（向左右上方分叉）
-  strokeWeight(4.5);
-  line(x - 1, groundY - 18, x - 18, groundY - 32);
-  line(x - 1, groundY - 22, x + 17, groundY - 36);
-  line(x - 10, groundY - 28, x - 22, groundY - 42);
-  line(x + 9, groundY - 30, x + 21, groundY - 45);
-  noStroke();
-  // 叶团（层叠，绿意盎然）
-  fill(26, 116, 76);  circle(x - 1, groundY - 38, 42);
-  fill(34, 142, 92);  circle(x - 16, groundY - 47, 32);
-  fill(34, 142, 92);  circle(x + 16, groundY - 49, 34);
-  fill(52, 164, 108); circle(x - 2, groundY - 60, 30);
-  fill(70, 182, 122); circle(x - 10, groundY - 54, 16);
-  // 叶面高光
-  fill(120, 205, 150, 150); circle(x + 8, groundY - 62, 9);
-}
-
-function drawCat(x, y, d) {
-  push(); translate(x, y); scale(d, 1);
-  const step = frameCount * 0.20;          // 步态相位
-  const leg = Math.sin(step) * 5;          // 四肢摆动（度）
-  const tail = Math.sin(frameCount * 0.10) * 9; // 尾巴摇摆（px）
-  const blinkPhase = millis() % 3400;
-  const blinking = blinkPhase < 170;       // 每 3.4 秒眨一次眼
-
-  noStroke();
-  // 尾巴（贝塞尔 + 末端摇摆，白色带浅灰尖）
-  stroke(248); strokeWeight(6); strokeCap(ROUND); noFill();
-  beginShape();
-  vertex(-18, 2);
-  bezierVertex(-36, 2, -40, -16 + tail, -30, -18 + tail);
-  endShape();
-  stroke(226, 226, 220); strokeWeight(5);
-  line(-33, -17 + tail, -30, -18 + tail);
-  noStroke();
-
-  // 四肢（前后交替摆动，画在身体之前，深一点的阴影色区分）
-  fill(238, 238, 232);
-  push(); translate(-11, 9); rotate(leg * PI/180 * 0.55); rect(-3, 0, 6, 13, 3); pop();
-  push(); translate(-4, 9);  rotate(-leg * PI/180 * 0.55); rect(-3, 0, 6, 13, 3); pop();
-  fill(252);
-  push(); translate(6, 9);   rotate(-leg * PI/180 * 0.55); rect(-3, 0, 6, 13, 3); pop();
-  push(); translate(13, 9);  rotate(leg * PI/180 * 0.55);  rect(-3, 0, 6, 13, 3); pop();
-  // 爪垫
-  fill(244, 196, 205);
-  circle(-11, 22, 3); circle(-4, 22, 3); circle(6, 22, 3); circle(13, 22, 3);
-
-  // 身体 + 头
-  fill(252); ellipse(0, 1, 36, 23);
-  fill(255); circle(16, -10, 23);
-  // 耳朵（外白内粉）
-  triangle(7,-18, 12,-31, 19,-19);
-  triangle(20,-19, 27,-31, 30,-16);
-  fill(246, 200, 210);
-  triangle(11,-20, 12,-27, 17,-20);
-  triangle(22,-20, 26,-27, 27,-18);
-
-  // 眼睛（平时睁开有高光，每隔几秒眨一次）
-  if (blinking) {
-    stroke(85); strokeWeight(1.6); noFill();
-    line(12,-11, 18,-11); line(21,-11, 27,-11);
-    noStroke();
-  } else {
-    noStroke(); fill(70, 84, 78);
-    circle(15,-11, 4.5); circle(24,-11, 4.5);
-    fill(255); circle(16,-12, 1.6); circle(25,-12, 1.6);
-  }
-  // 鼻子 + 嘴
-  noStroke(); fill(232, 150, 162); circle(19,-6, 2.8);
-  stroke(150); strokeWeight(1);
-  line(19,-5, 19,-3); arc(17,-3,4,3,0,PI); arc(21,-3,4,3,0,PI);
-  noStroke();
-  // 胡须
-  stroke(190); strokeWeight(0.8);
-  line(11,-4, 2,-6); line(11,-2, 2,-1); line(27,-4, 36,-6); line(27,-2, 36,-1);
-  noStroke();
-  // 胸口浅绒
-  fill(255); ellipse(13, 6, 12, 8);
-  pop();
-}
-
-function mousePressed() {
+let bubbleUntil = 0, lastTap = 0, actx;
+document.getElementById('hitArea').addEventListener('click', function(e) {
+  const now = Date.now();
+  if (now - lastTap < 300) return;
+  lastTap = now;
+  const b = document.getElementById('bubble');
+  b.textContent = WORDS[Math.floor(Math.random()*WORDS.length)];
+  b.style.display = 'block';
   const r = document.getElementById('stage').getBoundingClientRect();
-  if (Math.abs(mouseX - catX) < 36 && Math.abs(mouseY - CAT_Y) < 36) {
-    const now = millis();
-    if (now - lastTap < 300) return;
-    lastTap = now;
-    const b = document.getElementById('bubble');
-    b.textContent = WORDS[Math.floor(Math.random() * WORDS.length)];
-    b.style.display = 'block';
-    b.style.left = Math.max(8, Math.min(300, mouseX - 30)) + 'px';
-    b.style.top = Math.max(4, mouseY - 46) + 'px';
-    bubbleUntil = now + 1600;
-    meow();
-  }
-}
-
-// Web Audio 合成慵懒「喵~」：两段滑音 + 轻微颤音，低通柔化
-let actx;
+  b.style.left = Math.max(8, Math.min(r.width-100, e.clientX - r.left - 30)) + 'px';
+  b.style.top  = Math.max(4, e.clientY - r.top - 46) + 'px';
+  clearTimeout(bubbleUntil);
+  bubbleUntil = setTimeout(() => { b.style.display = 'none'; }, 1600);
+  meow();
+});
 function meow() {
   try {
-    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
     const t = actx.currentTime;
     const osc = actx.createOscillator(), gain = actx.createGain(), lp = actx.createBiquadFilter();
-    osc.type = 'sawtooth';
-    lp.type = 'lowpass'; lp.frequency.value = 1200;
+    osc.type = 'sawtooth'; lp.type = 'lowpass'; lp.frequency.value = 1200;
     osc.frequency.setValueAtTime(520, t);
-    osc.frequency.exponentialRampToValueAtTime(680, t + 0.12);
-    osc.frequency.exponentialRampToValueAtTime(430, t + 0.55);
+    osc.frequency.exponentialRampToValueAtTime(680, t+0.12);
+    osc.frequency.exponentialRampToValueAtTime(430, t+0.55);
     const lfo = actx.createOscillator(), lg = actx.createGain();
-    lfo.frequency.value = 11; lg.gain.value = 14; lfo.connect(lg); lg.connect(osc.frequency); lfo.start(t); lfo.stop(t + 0.6);
+    lfo.frequency.value = 11; lg.gain.value = 14; lfo.connect(lg); lg.connect(osc.frequency);
+    lfo.start(t); lfo.stop(t+0.6);
     gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(0.16, t + 0.08);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.62);
+    gain.gain.exponentialRampToValueAtTime(0.16, t+0.08);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t+0.62);
     osc.connect(lp); lp.connect(gain); gain.connect(actx.destination);
-    osc.start(t); osc.stop(t + 0.65);
-  } catch (e) { /* 静默降级 */ }
+    osc.start(t); osc.stop(t+0.65);
+  } catch(e) {}
 }
 </script>
 </body>
