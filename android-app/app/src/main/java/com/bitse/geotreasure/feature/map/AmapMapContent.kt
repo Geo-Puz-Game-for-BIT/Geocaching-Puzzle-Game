@@ -1,7 +1,17 @@
 package com.bitse.geotreasure.feature.map
 
 import android.graphics.BitmapFactory
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onSizeChanged
+import com.bitse.geotreasure.core.map.MapExperienceController
+import com.bitse.geotreasure.core.map.MapExperienceState
+import com.bitse.geotreasure.core.map.MapDrawingArea
 import android.os.Bundle
+import android.view.ViewConfiguration
+import com.bitse.geotreasure.core.map.BoundedMapView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -52,19 +62,52 @@ fun AmapMapContent(
     modifier: Modifier = Modifier,
     onMarkerScreens: (Map<String, Offset>) -> Unit = {},
     onFogFrame: (FogGeoFrame) -> Unit = {},
+    experience: MapExperienceState? = null,
+    cameraController: MapExperienceController? = null,
+    clipOutline: List<GeoPoint> = emptyList(),
+    onPointer: (Boolean) -> Unit = {},
+    onGesture: () -> Unit = {},
+    onMapSize: (Int, Int) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val mapView = remember {
-        MapView(context).apply { onCreate(Bundle()) }
+        BoundedMapView(context).apply { onCreate(Bundle()) }
     }
     val locationSource = remember { AmapRenderLocationSource() }
     val adapter = remember(mapView, locationSource) { AmapMapAdapter(mapView.map, locationSource) }
+    var loaded by remember { mutableStateOf(false) }
+    var pendingCamera by remember { mutableStateOf<com.bitse.geotreasure.core.map.CameraIntent?>(null) }
+    var appliedCameraId by remember { mutableStateOf<com.bitse.geotreasure.core.map.MapCommandId?>(null) }
+    var boundaryScreens by remember { mutableStateOf<List<Offset>>(emptyList()) }
+    val latestBoundary by rememberUpdatedState(clipOutline)
+    val pointerCallback by rememberUpdatedState(onPointer)
+    val gestureCallback by rememberUpdatedState(onGesture)
+    DisposableEffect(adapter, cameraController) {
+        if(cameraController!=null)adapter.ownCamera(cameraController)
+        mapView.handleBoundedTouch={adapter.handleTouch(it,ViewConfiguration.get(context).scaledTouchSlop.toFloat())}
+        adapter.onPointer={pointerCallback(it)}
+        adapter.onGesture={gestureCallback()}
+        mapView.map.setOnMapLoadedListener { loaded=true }
+        onDispose { mapView.handleBoundedTouch=null;mapView.map.setOnMapLoadedListener(null) }
+    }
+    LaunchedEffect(loaded, experience?.camera?.id, experience?.account,experience?.pointerDown,experience?.gesturePaused,experience?.largeCard,experience?.foreground) {
+        if(pendingCamera?.id?.accountGeneration!=experience?.account?.generation)pendingCamera=null
+        if(experience?.camera!=null)pendingCamera=experience.camera
+        if(!loaded)return@LaunchedEffect
+        val intent=experience?.camera ?: pendingCamera?.takeIf {appliedCameraId==null}
+        if(experience?.pointerDown==true || experience?.gesturePaused==true || experience?.largeCard==true || experience?.foreground==false)adapter.cancelCamera()
+        else if(intent!=null && experience!=null && intent.id!=appliedCameraId) {
+            adapter.applyCamera(intent,experience.drawingArea)
+            appliedCameraId=intent.id
+        }
+    }
 
     // P01 迷雾：把地标屏幕坐标与地理锚定帧回传给调用方
     // （FogOverlay 用屏幕坐标开孔、用锚定帧把云场「套在地图上」）
     val latestState by rememberUpdatedState(state)
     fun pushFogScreens() {
+        boundaryScreens=latestBoundary.mapNotNull { adapter.screenPoint(it)?.let { p -> Offset(p.first,p.second) } }
         val screens = mutableMapOf<String, Offset>()
         latestState.landmarks.forEach { landmark ->
             adapter.screenPoint(landmark.point)?.let { point ->
@@ -115,6 +158,7 @@ fun AmapMapContent(
     LaunchedEffect(adapter, focusRequest) {
         focusRequest?.let { adapter.focusOn(it.point) }
     }
+    LaunchedEffect(clipOutline,loaded) { pushFogScreens() }
 
     // P01 底图嵌入：三张校正插画按各自经纬度矩形铺在地图上（一次性安装，失败显式提示）
     var artworkError by remember { mutableStateOf<String?>(null) }
@@ -175,12 +219,27 @@ fun AmapMapContent(
     Box(modifier.fillMaxSize()) {
         AndroidView(
             factory = { mapView },
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().onSizeChanged { onMapSize(it.width,it.height) },
             update = {
                 adapter.render(latestState)
                 pushFogScreens()
             },
         )
+        if(cameraController!=null) {
+            // An opaque independent boundary remains enabled even when developer fog is disabled.
+            Canvas(Modifier.fillMaxSize()) {
+                val mask=Path().apply {
+                    fillType=PathFillType.EvenOdd
+                    addRect(Rect(0f,0f,size.width,size.height))
+                    if(boundaryScreens.size==clipOutline.size && boundaryScreens.size>=3) {
+                        moveTo(boundaryScreens[0].x,boundaryScreens[0].y)
+                        boundaryScreens.drop(1).forEach {lineTo(it.x,it.y)}
+                        close()
+                    }
+                }
+                drawPath(mask,Color(0xFFF3F1E9))
+            }
+        }
         artworkError?.let { message ->
             // 资源不可用时明确报错，不静默冒充「底图已嵌入」
             Text(

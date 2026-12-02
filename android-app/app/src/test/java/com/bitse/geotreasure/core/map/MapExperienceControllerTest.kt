@@ -7,6 +7,45 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class MapExperienceControllerTest {
+    @Test fun `recovery in another campus refits campus camera without inventing a gate event`() {
+        var s=mode(initial(),CampusMapViewMode.CAMPUS_OVERVIEW)
+        s=fix(s,70.0,50)
+        s=fix(s,71.0,51)
+        assertEquals(CampusZone.EAST,s.roomFlow.room)
+        assertNotNull(s.camera)
+        assertEquals(CameraSource.RECOVERY,s.camera!!.source)
+        assertEquals(layout.outlineFor(CampusZone.EAST),s.camera!!.clipOutline)
+        assertNull(s.gateAnimation)
+        val overview=fix(fix(initial(),70.0,50),71.0,51)
+        assertEquals(CampusMapViewMode.OVERVIEW,overview.viewMode)
+    }
+    @Test fun `camera-only fixes allow idle return without waiting for gate precision`() {
+        var s=act(MapExperienceState(),MapExperienceAction.Account(account),0)
+        for(key in listOf("all","north","east","south"))s=act(s,MapExperienceAction.Resource(key,MapResourceStatus.READY),0)
+        s=fix(s,-48.0,1,52f)
+        s=mode(s,CampusMapViewMode.FOLLOW_USER,1)
+        s=act(s,MapExperienceAction.Gesture,1)
+        val deadline=s.idleDeadlineMillis
+        for(t in 2..13)s=fix(s,-48.0,t,52f)
+        assertEquals(deadline,s.idleDeadlineMillis)
+        s=act(s,MapExperienceAction.Tick(MapCommandId(s.account.generation,s.revision)),13)
+        assertFalse(s.gesturePaused)
+        assertEquals(CameraSource.IDLE_RETURN,s.camera!!.source)
+        assertFalse(s.locationUsable)
+    }
+    @Test fun `approximate location can center camera without confirming a campus or crossing`() {
+        var s=act(MapExperienceState(),MapExperienceAction.Account(account),0)
+        for(key in listOf("all","north","east","south"))s=act(s,MapExperienceAction.Resource(key,MapResourceStatus.READY),0)
+        s=fix(s,-48.0,3,52f)
+        assertNull(s.roomFlow.room)
+        assertFalse(s.locationUsable)
+        assertNotNull(s.cameraLocation)
+        s=mode(s,CampusMapViewMode.FOLLOW_USER,3)
+        assertNotNull(s.camera)
+        assertEquals(s.cameraLocation!!.point,s.camera!!.center)
+        assertNull(s.roomFlow.armedDoorId)
+        assertNull(s.gateAnimation)
+    }
     private val origin = GeoPoint(39.73, 116.17)
     private fun point(x: Double, y: Double = 50.0) = offsetPoint(origin, LocalOffsetMeters(x, y))
     private fun rect(l: Double, b: Double, r: Double, t: Double) = listOf(point(l,b),point(r,b),point(r,t),point(l,t))

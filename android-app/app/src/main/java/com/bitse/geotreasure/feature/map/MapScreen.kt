@@ -115,6 +115,10 @@ import com.bitse.geotreasure.core.map.MapResourceStatus
 import com.bitse.geotreasure.feature.uiworkpack.MapViewMode
 import com.bitse.geotreasure.BuildConfig
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import com.bitse.geotreasure.core.map.CampusTransitReviewLoader
+import com.bitse.geotreasure.core.map.CampusMapViewMode
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -165,16 +169,23 @@ fun MapScreen(
     // ===== B 地图经验接线（MapExperienceBridge）=====
     // A 只派发动作，相机策略归 B 的纯 reducer；消费修订号 CameraIntent（程序动作不回传 Gesture）。
     val mapExperience = remember {
-        MapExperienceBridge(MapExperienceController(debugCampusLayoutFromFences()))
+        val layout=context.assets.open("campus_maps/transit-review.json").bufferedReader().use { CampusTransitReviewLoader.forReview(it.readText()) }
+        MapExperienceBridge(MapExperienceController(layout))
     }
     val experienceState by mapExperience.state.collectAsStateWithLifecycle()
-
-    // 资源键上报（B 第 4 条：north/east/south/school-overview 逻辑键；本轮底图 v12 均可渲染）
-    LaunchedEffect(Unit) {
-        listOf("school-overview", "north", "east", "south").forEach { key ->
-            mapExperience.dispatch(MapExperienceAction.Resource(key, MapResourceStatus.READY))
+    var mapWidth by remember { mutableStateOf(0) }
+    var mapHeight by remember { mutableStateOf(0) }
+    var headerHeight by remember { mutableStateOf(0) }
+    var bottomHeight by remember { mutableStateOf(0) }
+    val density=LocalDensity.current.density
+    LaunchedEffect(mapWidth,mapHeight,headerHeight,bottomHeight) {
+        if(mapWidth>0 && mapHeight>headerHeight+bottomHeight+40) {
+            mapExperience.dispatch(MapExperienceAction.DrawingArea(MapDrawingArea(
+                mapWidth.toDouble(),mapHeight.toDouble(),topPx=headerHeight.toDouble(),bottomPx=bottomHeight.toDouble())))
         }
     }
+
+    // 资源键上报（B 第 4 条：north/east/south/school-overview 逻辑键；本轮底图 v12 均可渲染）
 
     // 身份映射（B_审核整改 代次协议：宿主唯一 adapter，只在权威状态流中调用）。
     // D 未落地：debug 授予可读地图演练接线；release 保持不可读（reducer 全程静默），等 D 交付。
@@ -186,6 +197,9 @@ fun MapScreen(
                 canReadMap = BuildConfig.DEBUG,
             ),
         )
+        listOf("school-overview", "north", "east", "south").forEach { key ->
+            mapExperience.dispatch(MapExperienceAction.Resource(key, MapResourceStatus.READY))
+        }
     }
 
     // 位置 → Position 动作（reducer 再做新鲜度/精度/速度门控）
@@ -209,27 +223,7 @@ fun MapScreen(
         )
     }
 
-    // 可用绘制区域：本轮按整窗尺寸上报（大卡片遮挡经 largeCard 语义抑制相机，详见给 B 回执）
-    val configuration = LocalConfiguration.current
-    LaunchedEffect(configuration.screenWidthDp, configuration.screenHeightDp) {
-        mapExperience.dispatch(
-            MapExperienceAction.DrawingArea(
-                MapDrawingArea(
-                    configuration.screenWidthDp.toDouble(),
-                    configuration.screenHeightDp.toDouble(),
-                ),
-            ),
-        )
-    }
-
-    // 消费最新 CameraIntent：记录 + 动画时长后回执 AnimationFinished（完成回执凭 id 防迟到）。
-    // Amap SDK 真实相机驱动待 G06/B1 MapState 接口落地后切换，届时关闭 SDK 自动跟随与旧程序相机路径。
-    LaunchedEffect(Unit) {
-        mapExperience.cameraIntents.collect { intent ->
-            delay(intent.durationMillis.coerceAtMost(1_000L))
-            mapExperience.dispatch(MapExperienceAction.AnimationFinished(intent.id))
-        }
-    }
+    // CameraIntent is now driven by the actual AMap adapter, never by a delay pretending to animate.
 
     // 空闲回中 Tick（B 策略：跟随态手势暂停 12s 后经 Tick 恢复）
     LaunchedEffect(Unit) {
@@ -259,6 +253,7 @@ fun MapScreen(
 
     // P01 原型结构：品牌头图 + 地图内容区 + 原型底卡 + 底部三 Tab（探索/拼图/我的）
     var selectedCampus by remember { mutableStateOf(com.bitse.geotreasure.core.model.CampusZone.SOUTH) }
+    LaunchedEffect(experienceState.browsingZone) { experienceState.browsingZone?.let {selectedCampus=it} }
     Column(Modifier.fillMaxSize()) {
     Box(Modifier.fillMaxWidth().weight(1f)) {
         val shouldUseAmap = !uiState.usingDemoMap && uiState.privacyAccepted
@@ -267,8 +262,19 @@ fun MapScreen(
         var amapFogFrame by remember { mutableStateOf<FogGeoFrame?>(null) }
         if (shouldUseAmap) {
             AmapMapContent(
-                state = uiState.renderState,
-                focusRequest = focusRequest,
+                state = uiState.renderState.let { render ->
+                    val zone=if(experienceState.viewMode==CampusMapViewMode.OVERVIEW)null else experienceState.browsingZone
+                    render.copy(landmarks=render.landmarks.filter { zone==null || it.campusZone==zone },
+                        userLocation=render.userLocation)
+                },
+                focusRequest = null,
+                experience = experienceState,
+                cameraController = mapExperience.controller,
+                clipOutline = if(experienceState.viewMode==CampusMapViewMode.OVERVIEW) mapExperience.controller.layout.schoolOutline
+                    else experienceState.browsingZone?.let {mapExperience.controller.layout.outlineFor(it)} ?: mapExperience.controller.layout.schoolOutline,
+                onPointer = {mapExperience.dispatch(MapExperienceAction.Pointer(it))},
+                onGesture = {mapExperience.dispatch(MapExperienceAction.Gesture)},
+                onMapSize = { w,h -> mapWidth=w;mapHeight=h },
                 onMarkerScreens = { amapMarkerScreens = it },
                 onFogFrame = { amapFogFrame = it },
                 onEvent = { event ->
@@ -306,7 +312,7 @@ fun MapScreen(
         Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .fillMaxWidth(),
+                .fillMaxWidth().onSizeChanged { headerHeight=it.height },
         ) {
             // 状态栏 inset 已在 BrandHeader 内部处理：同色底铺到状态栏下，头图/头像热区整体下移
             // 2026-12-01：右上头像 → 正式账号中心（登录/恢复/锁定正式 UI）；「我的记录」走底部 Tab
@@ -322,18 +328,28 @@ fun MapScreen(
                     selected = selectedCampus,
                     onSelect = { zone ->
                         selectedCampus = zone
-                        // 分段切换：把地图视野聚焦到所选校区（地标均值点，纯展示行为）
-                        val zoneLandmarks = LiangxiangTreasureCatalog.landmarks.filter { it.campusZone == zone }
-                        if (zoneLandmarks.isNotEmpty()) {
-                            val lat = zoneLandmarks.map { it.point.latitude }.average()
-                            val lng = zoneLandmarks.map { it.point.longitude }.average()
-                            focusRequest = MapFocusRequest(
-                                sequence = (focusRequest?.sequence ?: 0) + 1,
-                                point = com.bitse.geotreasure.core.model.GeoPoint(latitude = lat, longitude = lng),
-                            )
-                        }
+                        viewModel.onAction(MapAction.ClearSelection)
+                        mapExperience.selectView(MapViewMode.CAMPUS,zone.takeIf {it!=experienceState.roomFlow.room})
                     },
                 )
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+                    listOf(MapViewMode.GLOBAL to "全局",MapViewMode.CAMPUS to "当前校区",MapViewMode.FOLLOW to "跟随自己").forEach { (mode,label) ->
+                        OutlinedButton(
+                            onClick={viewModel.onAction(MapAction.ClearSelection);mapExperience.selectView(mode)},
+                            enabled=mode==MapViewMode.GLOBAL || (experienceState.cameraZone!=null && experienceState.cameraLocation!=null),
+                            modifier=Modifier.weight(1f),
+                            contentPadding=androidx.compose.foundation.layout.PaddingValues(horizontal=4.dp,vertical=8.dp),
+                        ) { Text(label+if(experienceState.viewMode==mode.toControllerMode() && experienceState.previewZone==null) " ✓" else "",fontSize=12.sp) }
+                    }
+                }
+                Text(when {
+                    experienceState.previewZone!=null -> "正在预览${when(experienceState.previewZone){com.bitse.geotreasure.core.model.CampusZone.NORTH->"北校区";com.bitse.geotreasure.core.model.CampusZone.SOUTH->"南校区";else->"东校区"}}，不增加探索记录"
+                    experienceState.cameraLocation==null || experienceState.cameraZone==null -> "等待校内定位；可先查看全局或选择校区预览"
+                    !experienceState.locationUsable -> "位置约±${experienceState.cameraLocation!!.accuracyMeters.toInt()}米；可跟随查看，暂不确认过门"
+                    experienceState.gesturePaused -> "跟随已暂停；点击跟随自己回中，或静置约12秒自动恢复"
+                    experienceState.viewMode==CampusMapViewMode.FOLLOW_USER -> "跟随自己 · 近距离视野"
+                    else -> "可切换全局、当前校区和跟随自己"
+                },fontSize=11.sp,color=OnSurfaceVariant)
             }
         }
 
@@ -342,7 +358,7 @@ fun MapScreen(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .statusBarsPadding()
-                .padding(top = 246.dp, start = 16.dp, end = 16.dp),
+                .padding(top = (headerHeight/density).dp, start = 16.dp, end = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (!uiState.privacyAccepted) {
@@ -425,7 +441,8 @@ fun MapScreen(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(16.dp).onSizeChanged { bottomHeight=it.height+32*density.toInt() },
+                // bottom controls are measured below, separately from the tab bar.
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -434,10 +451,8 @@ fun MapScreen(
                     uiState.selectedLandmark?.let { landmark ->
                         FilledIconButton(
                             onClick = {
-                                focusRequest = MapFocusRequest(
-                                    sequence = (focusRequest?.sequence ?: 0) + 1,
-                                    point = landmark.point,
-                                )
+                                viewModel.onAction(MapAction.ClearSelection)
+                                mapExperience.selectView(MapViewMode.CAMPUS,landmark.campusZone)
                             },
                             modifier = Modifier.size(52.dp),
                             colors = IconButtonDefaults.filledIconButtonColors(
@@ -451,10 +466,8 @@ fun MapScreen(
                     uiState.userLocation?.let { location ->
                         FilledIconButton(
                             onClick = {
-                                focusRequest = MapFocusRequest(
-                                    sequence = (focusRequest?.sequence ?: 0) + 1,
-                                    point = location.point,
-                                )
+                                viewModel.onAction(MapAction.ClearSelection)
+                                mapExperience.selectView(MapViewMode.FOLLOW)
                             },
                             modifier = Modifier.size(52.dp),
                             colors = IconButtonDefaults.filledIconButtonColors(

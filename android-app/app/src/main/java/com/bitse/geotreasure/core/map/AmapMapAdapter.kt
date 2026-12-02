@@ -1,6 +1,13 @@
 package com.bitse.geotreasure.core.map
 
 import android.graphics.Color
+import android.animation.ValueAnimator
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.graphics.Point
+import android.view.MotionEvent
+import android.view.animation.DecelerateInterpolator
+import com.amap.api.maps.model.CameraPosition
 import com.amap.api.maps.AMap
 import com.amap.api.maps.CameraUpdateFactory
 import com.amap.api.maps.model.BitmapDescriptor
@@ -46,6 +53,138 @@ internal class AmapMapAdapter(
     private var scoutCircle: Circle? = null
     private var debugDraggableLandmarkId: String? = null
     private var selectedLandmarkId: String? = null
+    private var ownedCamera = false
+    private var cameraAnimator: ValueAnimator? = null
+    private var frameIntent: CameraIntent? = null
+    private var frameZoom = 16f
+    private var gestureZoomFloor = 16f
+    private var controller: MapExperienceController? = null
+    private var downX = 0f
+    private var downY = 0f
+    private var gesturing = false
+    private var lastX = 0f
+    private var lastY = 0f
+    private var lastSpan: Double? = null
+    private var anchorX = 0
+    private var anchorY = 0
+    var onPointer: (Boolean) -> Unit = {}
+    var onGesture: () -> Unit = {}
+
+    fun ownCamera(controller: MapExperienceController) {
+        this.controller = controller
+        ownedCamera = true
+        map.uiSettings.isRotateGesturesEnabled = false
+        map.uiSettings.isTiltGesturesEnabled = false
+        // Native scroll/pinch/fling must not move first and be corrected afterwards.
+        map.uiSettings.isScrollGesturesEnabled = false
+        map.uiSettings.isZoomGesturesEnabled = false
+        map.setOnMapTouchListener(null)
+    }
+
+    /** Called from BoundedMapView BEFORE native dispatch. Returns true only for actual gestures. */
+    fun handleTouch(event: MotionEvent, touchSlopPx: Float): Boolean {
+        if (!ownedCamera) return false
+        fun span() = if(event.pointerCount>=2) kotlin.math.hypot(
+            (event.getX(1)-event.getX(0)).toDouble(),(event.getY(1)-event.getY(0)).toDouble()) else null
+        when(event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                downX=event.x; downY=event.y;lastX=event.x;lastY=event.y;lastSpan=null;gesturing=false
+                cancelCamera();onPointer(true)
+                return false
+            }
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                if(!gesturing){gesturing=true;onGesture()}
+                lastSpan=span();lastX=event.x;lastY=event.y
+                return true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if(!gesturing && kotlin.math.hypot(event.x-downX,event.y-downY)>touchSlopPx){gesturing=true;onGesture()}
+                if(!gesturing)return false
+                val intent=frameIntent
+                if(intent!=null) {
+                    val position=map.cameraPosition
+                    val currentSpan=span()
+                    val zoom=if(currentSpan!=null && lastSpan!=null)MapCameraScale.pinchZoom(position.zoom,currentSpan,lastSpan!!,gestureZoomFloor) else position.zoom
+                    // Query the actual projected target, rather than assuming cameraPosition.target
+                    // always projects to the custom UI anchor on every SDK/device.
+                    val targetScreen=map.projection.toScreenLocation(position.target)
+                    val target=if(event.pointerCount==1)map.projection.fromScreenLocation(Point(
+                        (targetScreen.x-(event.x-lastX)).toInt(),(targetScreen.y-(event.y-lastY)).toInt())) else position.target
+                    val browse=intent.copy(mode=CampusMapViewMode.CAMPUS_OVERVIEW)
+                    val proposed=GeoPoint(target.latitude,target.longitude)
+                    val envelope=MapCameraScale.browseCenter(browse,proposed,frameZoom,zoom)
+                    val center=controller?.constrainFrame(browse,envelope) ?: envelope
+                    // Only the constrained target is ever submitted. No native momentum or rebound.
+                    map.moveCamera(CameraUpdateFactory.newCameraPosition(CameraPosition(LatLng(center.latitude,center.longitude),zoom,0f,0f)))
+                    lastSpan=currentSpan
+                }
+                lastX=event.x;lastY=event.y
+                return true
+            }
+            MotionEvent.ACTION_POINTER_UP -> {
+                val remaining=if(event.actionIndex==0)1 else 0
+                lastX=event.getX(remaining);lastY=event.getY(remaining);lastSpan=null
+                return gesturing
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                val wasGesture=gesturing
+                lastSpan=null;onPointer(false)
+                return wasGesture
+            }
+        }
+        return gesturing
+    }
+
+    fun cancelCamera() { cameraAnimator?.cancel(); map.stopAnimation() }
+
+    fun applyCamera(intent: CameraIntent, area: MapDrawingArea) {
+        cancelCamera()
+        frameIntent=intent
+        anchorX=(area.widthPx*intent.anchorX).toInt();anchorY=(area.heightPx*intent.anchorY).toInt()
+        map.setPointToCenter(anchorX,anchorY)
+        // Use the SDK's actual screen projection: Android map tiles scale with density.
+        // A CSS/256px Mercator formula alone zooms ~3x too close on a 3x-density phone.
+        val current=map.cameraPosition
+        val probe=offsetPoint(GeoPoint(current.target.latitude,current.target.longitude),com.bitse.geotreasure.core.model.LocalOffsetMeters(100.0,0.0))
+        val a=screenPoint(GeoPoint(current.target.latitude,current.target.longitude))
+        val b=screenPoint(probe)
+        val probePixels=if(a!=null&&b!=null)kotlin.math.hypot(b.first-a.first,b.second-a.second).toDouble()else 0.0
+        val targetZoom=if(probePixels>1.0) (current.zoom+kotlin.math.log2(100.0/probePixels*area.usableWidth/intent.visibleWidthMeters)).toFloat().coerceIn(3f,20f)
+            else MapCameraScale.zoom(intent.center.latitude,intent.visibleWidthMeters,area.usableWidth)
+        frameZoom=targetZoom
+        gestureZoomFloor=targetZoom
+        // Fit-school/campus is the farthest permitted view; never allow a farther zoom-out.
+        // Permit a smooth preset zoom-in before tightening the new floor at animation end.
+        map.setMinZoomLevel(minOf(targetZoom,current.zoom))
+        map.setMaxZoomLevel(20f)
+        val start=map.cameraPosition
+        val animator=ValueAnimator.ofFloat(0f,1f)
+        cameraAnimator=animator
+        animator.duration=intent.durationMillis
+        animator.interpolator=DecelerateInterpolator()
+        animator.addListener(object : AnimatorListenerAdapter() {
+            private var cancelled=false
+            override fun onAnimationCancel(animation: Animator) { cancelled=true }
+            override fun onAnimationEnd(animation: Animator) {
+                if(cameraAnimator===animation) {
+                    // Interrupting a zoom-in must stop where touched, never snap to its final zoom.
+                    gestureZoomFloor=if(cancelled)minOf(frameZoom,map.cameraPosition.zoom)else frameZoom
+                    map.setMinZoomLevel(gestureZoomFloor)
+                }
+            }
+        })
+        animator.addUpdateListener {
+            val t=it.animatedValue as Float
+            val p=com.bitse.geotreasure.core.model.GeoPoint(
+                start.target.latitude+(intent.center.latitude-start.target.latitude)*t,
+                start.target.longitude+(intent.center.longitude-start.target.longitude)*t)
+            // Every program frame obeys the same geographic constraint. Follow keeps user centered.
+            val center=controller?.constrainFrame(intent.copy(mode=CampusMapViewMode.CAMPUS_OVERVIEW),p) ?: intent.center
+            map.moveCamera(CameraUpdateFactory.newCameraPosition(CameraPosition(
+                LatLng(center.latitude,center.longitude),start.zoom+(targetZoom-start.zoom)*t,0f,0f)))
+        }
+        animator.start()
+    }
 
     init {
         map.setLocationSource(locationSource)
@@ -61,7 +200,7 @@ internal class AmapMapAdapter(
         map.uiSettings.isCompassEnabled = true
         map.setOnMarkerClickListener { marker ->
             val landmarkId = marker.`object` as? String ?: return@setOnMarkerClickListener false
-            if (selectedLandmarkId != landmarkId) focusOn(GeoPoint(marker.position.latitude, marker.position.longitude))
+            if (!ownedCamera && selectedLandmarkId != landmarkId) focusOn(GeoPoint(marker.position.latitude, marker.position.longitude))
             events.tryEmit(MapEvent.LandmarkSelected(landmarkId))
             true
         }
@@ -112,12 +251,12 @@ internal class AmapMapAdapter(
             renderedLiveScoutCenter = state.liveScoutCenter
             renderedDebugShowScoutRange = state.debugShowScoutRange
         }
-        if (!cameraFocusedOnUser && state.userLocation != null) {
+        if (!ownedCamera && !cameraFocusedOnUser && state.userLocation != null) {
             val point = state.userLocation.point
             map.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(point.latitude, point.longitude), DEFAULT_ZOOM))
             cameraInitialized = true
             cameraFocusedOnUser = true
-        } else if (!cameraInitialized) {
+        } else if (!ownedCamera && !cameraInitialized) {
             val focus = state.userLocation?.point ?: state.landmarks.firstOrNull()?.point
             focus?.let {
                 map.moveCamera(
@@ -274,6 +413,7 @@ internal class AmapMapAdapter(
     }
 
     override fun focusOn(point: GeoPoint) {
+        if (ownedCamera) return
         cameraFocusedOnUser = true
         map.stopAnimation()
         map.animateCamera(
@@ -317,6 +457,8 @@ internal class AmapMapAdapter(
     }
 
     override fun release() {
+        cancelCamera()
+        map.setOnMapTouchListener(null)
         // 必须在 MapView.onDestroy 之前释放：先移除覆盖物，再回收图片
         artworkOverlay.clear()
         map.isMyLocationEnabled = false

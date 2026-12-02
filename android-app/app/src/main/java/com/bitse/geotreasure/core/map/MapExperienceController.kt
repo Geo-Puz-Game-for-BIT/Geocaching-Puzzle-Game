@@ -8,7 +8,7 @@ import kotlinx.datetime.Instant
 
 enum class MapResourceStatus { NOT_CONFIGURED, LOADING, READY, FAILED }
 enum class FollowPause { GESTURE, POINTER_DOWN, LARGE_CARD, BACKGROUND, BUSINESS_BUSY, LOCATION, OUTSIDE, RESOURCE, ACCOUNT }
-enum class CameraSource { MODE, LOCATION, IDLE_RETURN, GATE, VIEWPORT }
+enum class CameraSource { MODE, LOCATION, IDLE_RETURN, GATE, VIEWPORT, RECOVERY }
 
 /** Pixel insets supplied by A. Center is the center of the unobscured map area. */
 data class MapDrawingArea(
@@ -48,6 +48,8 @@ data class MapExperienceState(
     val roomFlow: CampusMapState = CampusMapState(),
     val previewZone: CampusZone? = null,
     val reliableLocation: LocationSample? = null,
+    val cameraLocation: LocationSample? = null,
+    val cameraZone: CampusZone? = null,
     val lastAcceptedAt: Instant? = null,
     val locationUsable: Boolean = false,
     val foreground: Boolean = true, val mapVisible: Boolean = true,
@@ -59,7 +61,7 @@ data class MapExperienceState(
     val gates: GatePresentation = GatePresentation(), val gateAnimation: GateAnimation? = null,
     val recoveryZone: CampusZone? = null, val recoveryFixes: Int = 0, val recovering: Boolean = true,
 ) {
-    val browsingZone get() = previewZone ?: roomFlow.room
+    val browsingZone get() = previewZone ?: roomFlow.room ?: cameraZone
     val viewMode get() = roomFlow.viewMode
 }
 
@@ -104,9 +106,8 @@ class MapExperienceController(val layout: CampusMapLayout, val policy: MapExperi
         if (s.largeCard) add(FollowPause.LARGE_CARD)
         if (s.pointerDown) add(FollowPause.POINTER_DOWN)
         if (s.gesturePaused) add(FollowPause.GESTURE)
-        if (!s.locationUsable) add(FollowPause.LOCATION)
-        if (s.reliableLocation?.let { layout.roomAt(it.point) } == null ||
-            s.reliableLocation?.let { layout.roomAt(it.point) } != s.roomFlow.room) add(FollowPause.OUTSIDE)
+        if (s.cameraLocation==null) add(FollowPause.LOCATION)
+        if (s.cameraZone==null || s.cameraZone!=s.browsingZone) add(FollowPause.OUTSIDE)
         if (s.resources[asset(s)] != MapResourceStatus.READY) add(FollowPause.RESOURCE)
     }
 
@@ -132,6 +133,8 @@ class MapExperienceController(val layout: CampusMapLayout, val policy: MapExperi
         if (!old.account.canReadMap) return old
         var s = if (old.locationUsable && old.reliableLocation?.let { ms - it.capturedAt.toEpochMilliseconds() !in 0..5_000 } == true)
             invalidateLocation(old) else old
+        if(s.cameraLocation?.let {ms-it.capturedAt.toEpochMilliseconds() !in 0..5_000}==true)
+            s=s.copy(cameraLocation=null,cameraZone=null)
         var source = CameraSource.VIEWPORT
         when (action) {
             is MapExperienceAction.Account -> error("handled above")
@@ -139,10 +142,19 @@ class MapExperienceController(val layout: CampusMapLayout, val policy: MapExperi
                 if (action.generation != s.account.generation) return old
                 val sample = action.sample
                 val age = ms - sample.capturedAt.toEpochMilliseconds()
+                if(age in 0..5_000 && sample.accuracyMeters.isFinite() && sample.accuracyMeters in 0f..100f &&
+                    sample.point.latitude.isFinite() && sample.point.longitude.isFinite() && sample.point.latitude in -90.0..90.0 && sample.point.longitude in -180.0..180.0 &&
+                    (s.cameraLocation==null || sample.capturedAt>s.cameraLocation!!.capturedAt)) {
+                    s=s.copy(cameraLocation=sample,cameraZone=layout.roomAt(sample.point))
+                }
                 if (age !in 0..5_000 || !sample.accuracyMeters.isFinite() || sample.accuracyMeters !in 0f..30f ||
                     !sample.point.latitude.isFinite() || !sample.point.longitude.isFinite() ||
                     sample.point.latitude !in -90.0..90.0 || sample.point.longitude !in -180.0..180.0
-                ) return invalidateLocation(s)
+                ) {
+                    val invalidated=invalidateLocation(s)
+                    // A usable camera-only fix must not postpone the existing idle-return deadline.
+                    return issueCamera(if(s.cameraLocation!=null)invalidated.copy(idleDeadlineMillis=s.idleDeadlineMillis)else invalidated,CameraSource.LOCATION)
+                }
                 val previous = s.reliableLocation
                 // Reject replayed, duplicated and implausibly fast samples without arming a door.
                 if (s.lastAcceptedAt != null && sample.capturedAt <= s.lastAcceptedAt!!) return s
@@ -156,6 +168,7 @@ class MapExperienceController(val layout: CampusMapLayout, val policy: MapExperi
                     val zone = layout.roomAt(sample.point)
                     val priorFixes = if (gap == null || gap > policy.recoveryGapMillis) 0 else s.recoveryFixes
                     val count = if (zone != null && zone == s.recoveryZone) priorFixes + 1 else if (zone != null) 1 else 0
+                    if(count>=2 && zone!=s.roomFlow.room) source=CameraSource.RECOVERY
                     s = s.copy(recovering = count < 2, recoveryZone = zone, recoveryFixes = count,
                         roomFlow = if (count >= 2) CampusMapState(room = zone, viewMode = s.viewMode) else s.roomFlow.copy(armedDoorId = null, candidateRoom = null, candidateFixes = 0, journey = null),
                         gateAnimation = null)
@@ -170,10 +183,10 @@ class MapExperienceController(val layout: CampusMapLayout, val policy: MapExperi
                     }
                 }
                 s = s.copy(gates = guidance(s))
-                if (source != CameraSource.GATE) source = CameraSource.LOCATION
+                if (source != CameraSource.GATE && source != CameraSource.RECOVERY) source = CameraSource.LOCATION
             }
             is MapExperienceAction.SelectView -> {
-                if (action.mode != CampusMapViewMode.OVERVIEW && action.preview == null && s.roomFlow.room == null) return old
+                if (action.mode != CampusMapViewMode.OVERVIEW && action.preview == null && s.browsingZone == null) return old
                 require(action.preview == null || action.mode == CampusMapViewMode.CAMPUS_OVERVIEW)
                 s = s.copy(roomFlow = s.roomFlow.copy(viewMode = action.mode), previewZone = action.preview,
                     gesturePaused = false, idleDeadlineMillis = null, gateAnimation = null)
@@ -186,14 +199,17 @@ class MapExperienceController(val layout: CampusMapLayout, val policy: MapExperi
                     businessBusy = action.businessBusy, largeCard = action.largeCard, gateAnimation = null,
                     idleDeadlineMillis = if (action.foreground && action.mapVisible && !action.businessBusy && !action.largeCard && s.gesturePaused) ms + policy.idleMillis else null)
             }
-            is MapExperienceAction.Pointer -> s = s.copy(pointerDown = action.down,
-                idleDeadlineMillis = if (!action.down && s.gesturePaused) ms + policy.idleMillis else null)
-            MapExperienceAction.Gesture -> s = s.copy(gesturePaused = s.viewMode == CampusMapViewMode.FOLLOW_USER,
+            is MapExperienceAction.Pointer -> {
+                s = s.copy(pointerDown = action.down,
+                    idleDeadlineMillis = if (!action.down && s.gesturePaused) ms + policy.idleMillis else null)
+                if(action.down || s.viewMode!=CampusMapViewMode.FOLLOW_USER || s.gesturePaused)return cancelCamera(s)
+            }
+            MapExperienceAction.Gesture -> return cancelCamera(s.copy(gesturePaused = s.viewMode == CampusMapViewMode.FOLLOW_USER,
                 idleDeadlineMillis = if (!s.pointerDown && s.viewMode == CampusMapViewMode.FOLLOW_USER) ms + policy.idleMillis else null,
-                gateAnimation = null)
+                gateAnimation = null))
             is MapExperienceAction.Tick -> {
                 if (action.expected != MapCommandId(old.account.generation, old.revision)) return s
-                if (s.reliableLocation?.let { ms - it.capturedAt.toEpochMilliseconds() > 5_000 } != false) s = invalidateLocation(s)
+                if (s.locationUsable && s.reliableLocation?.let { ms - it.capturedAt.toEpochMilliseconds() > 5_000 } != false) s = invalidateLocation(s)
                 if (s.viewMode != CampusMapViewMode.FOLLOW_USER || s.idleDeadlineMillis == null || ms < s.idleDeadlineMillis ||
                     pauses(s).any { it != FollowPause.GESTURE }) return if (s == old) old else cancelCamera(s)
                 s = s.copy(gesturePaused = false, idleDeadlineMillis = null)
@@ -231,7 +247,7 @@ class MapExperienceController(val layout: CampusMapLayout, val policy: MapExperi
 
     private fun issueCamera(s: MapExperienceState, source: CameraSource): MapExperienceState {
         if (!s.foreground || !s.mapVisible || s.businessBusy || s.largeCard || s.pointerDown || s.resources[asset(s)] != MapResourceStatus.READY) return s
-        if (s.viewMode == CampusMapViewMode.FOLLOW_USER && (pauses(s).isNotEmpty() || s.recovering)) return s
+        if (s.viewMode == CampusMapViewMode.FOLLOW_USER && pauses(s).isNotEmpty()) return s
         // A location callback updates the blue dot, not an actively browsed overview camera.
         if (source == CameraSource.LOCATION && s.viewMode != CampusMapViewMode.FOLLOW_USER) return s
         val outline = if (s.viewMode == CampusMapViewMode.OVERVIEW) layout.schoolOutline else layout.outlineFor(s.browsingZone ?: return s)
@@ -241,7 +257,7 @@ class MapExperienceController(val layout: CampusMapLayout, val policy: MapExperi
         val height = offsets.maxOf { it.northMeters } - offsets.minOf { it.northMeters }
         val aspect = s.drawingArea.usableWidth / s.drawingArea.usableHeight
         val follow = s.viewMode == CampusMapViewMode.FOLLOW_USER
-        val center = if (follow) s.reliableLocation!!.point else com.bitse.geotreasure.core.location.offsetPoint(origin,
+        val center = if (follow) s.cameraLocation!!.point else com.bitse.geotreasure.core.location.offsetPoint(origin,
             com.bitse.geotreasure.core.model.LocalOffsetMeters((offsets.minOf { it.eastMeters } + offsets.maxOf { it.eastMeters }) / 2,
                 (offsets.minOf { it.northMeters } + offsets.maxOf { it.northMeters }) / 2))
         // Keep follow smaller than campus fit, including for very small test/sample campuses.
