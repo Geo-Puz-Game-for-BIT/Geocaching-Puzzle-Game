@@ -74,12 +74,11 @@ function drawFrog(x, y, squash) {
   noFill(); stroke(245, 195, 205, 150); strokeWeight(1.5);
   ellipse(0, 17, 96, 11); ellipse(0, 17, 70, 7);
   noStroke();
-  // 后腿（蹲坐鼓起）
-  stroke(LINE); strokeWeight(1.6); fill(GD);
-  ellipse(30, 5, 36, 26);
-  fill(G); ellipse(38, 14, 24, 9);
+  // 后脚（去掉尾侧球状鼓起，仅保留贴身脚掌 + 脚趾）
+  stroke(LINE); strokeWeight(1.6); fill(G);
+  ellipse(30, 14, 22, 9);
   stroke(LINE); strokeWeight(1.4);
-  line(31,16, 24,21); line(38,17, 37,23); line(45,16, 51,21);
+  line(24,17, 19,21); line(30,18, 29,23); line(36,17, 41,21);
   // 前腿 + 脚趾
   noStroke(); fill(GD);
   quad(-13,1, -8,1, -10,15, -15,15);
