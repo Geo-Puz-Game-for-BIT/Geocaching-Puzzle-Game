@@ -13,6 +13,8 @@ import com.bitse.geotreasure.data.remote.AccountCurrentSession
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 interface AccountGateway {
     fun register(username: String, password: String): AccountAuthResult
@@ -78,7 +80,9 @@ class AccountRuntimeController(
         val stored = credentials.read() ?: return
         token = stored.token
         try {
-            val current = gateway.session(stored.token)
+            val current = withContext(Dispatchers.IO) {
+                gateway.session(stored.token)
+            }
             completeAuthentication(
                 token = stored.token,
                 accountId = current.user.id,
@@ -102,7 +106,9 @@ class AccountRuntimeController(
         if (!pendingRemoteLogout && !stateStore.beginLogout()) return
         mutableOperation.value = AccountOperationState(isSubmitting = true)
         try {
-            gateway.logout(activeToken)
+            withContext(Dispatchers.IO) {
+                gateway.logout(activeToken)
+            }
             stateStore.confirmRemoteLogout()
             stateStore.clearCompletedLogout()
             token = null
@@ -119,7 +125,9 @@ class AccountRuntimeController(
     private suspend fun submit(call: () -> AccountAuthResult) {
         mutableOperation.value = AccountOperationState(isSubmitting = true)
         try {
-            val result = call()
+            val result = withContext(Dispatchers.IO) {
+                call()
+            }
             completeAuthentication(
                 token = result.token,
                 accountId = result.user.id,
