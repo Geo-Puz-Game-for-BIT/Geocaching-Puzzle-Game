@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -89,30 +90,43 @@ fun CatOnPath(
         ) {
             val w = size.width
             val h = size.height
-            val roadY = h * 0.68f
-            // 草地底色（上半）
-            drawRect(Color(0xFFE2EEDC), topLeft = Offset(0f, 0f), size = Size(w, roadY))
-            // 小路
-            drawRect(Color(0xFFDEE5D9), topLeft = Offset(0f, roadY), size = Size(w, h - roadY))
-            // 中线虚线
-            var dx = 0f
-            while (dx < w) {
-                drawLine(
-                    Color.White.copy(alpha = 0.75f),
-                    Offset(dx, roadY + 16.dp.toPx()),
-                    Offset((dx + 14.dp.toPx()).coerceAtMost(w), roadY + 16.dp.toPx()),
-                    strokeWidth = 2.dp.toPx(),
-                )
-                dx += 26.dp.toPx()
-            }
-            // 地面花草（固定坐标，不随帧闪烁）
-            drawGroundPlants(this, w, roadY)
-            // 左侧绿树（树干 + 分叉枝条 + 叶团）
-            drawTree(this, w * 0.11f, roadY)
+            val s = w / 1080f                       // 按 cat-scene.svg 的设计宽 1080 等比缩放
+            val roadY = 348f * s                    // SVG 中小路上沿
+            // 远侧草地（SVG grassFar 渐变）
+            drawRect(
+                Brush.verticalGradient(listOf(Color(0xFFE4F0C4), Color(0xFFD2E5A8))),
+                topLeft = Offset(0f, 300f * s), size = Size(w, 52f * s),
+            )
+            // 上半留白区补浅底（SVG 背景为白）
+            // 小路（SVG roadGrad 渐变，延伸到近侧 462）
+            drawRect(
+                Brush.verticalGradient(listOf(Color(0xFFDDD9D1), Color(0xFFCFCDC4))),
+                topLeft = Offset(0f, roadY), size = Size(w, (462f - 348f) * s),
+            )
+            // 近侧草坡（SVG：两侧起伏草线，中间露出延续路面）
+            val nearGrass = Brush.verticalGradient(listOf(Color(0xFFCBE096), Color(0xFFB9D47E)))
+            drawPath(Path().apply {
+                moveTo(0f, 470f * s); lineTo(0f, 440f * s)
+                quadraticBezierTo(60f * s, 418f * s, 130f * s, 428f * s)
+                quadraticBezierTo(210f * s, 410f * s, 300f * s, 426f * s)
+                quadraticBezierTo(340f * s, 414f * s, 366f * s, 430f * s)
+                lineTo(366f * s, 470f * s); close()
+            }, nearGrass)
+            drawPath(Path().apply {
+                moveTo(690f * s, 470f * s); lineTo(690f * s, 430f * s)
+                quadraticBezierTo(740f * s, 412f * s, 820f * s, 424f * s)
+                quadraticBezierTo(920f * s, 408f * s, 1010f * s, 426f * s)
+                quadraticBezierTo(1050f * s, 418f * s, 1080f * s, 432f * s)
+                lineTo(1080f * s, 470f * s); close()
+            }, nearGrass)
+            // 地面花草（SVG 固定位置）
+            drawPlantsVector(this, s)
+            // 左侧绿树（SVG 四团叶 + 高光）
+            drawTreeVector(this, s)
 
             // 小猫位置（往复）
-            val catX = w * 0.22f + (w * 0.68f) * progress
-            val catY = roadY - 22.dp.toPx() + sin(progress * 12f) * 1.5.dp.toPx()
+            val catX = 280f * s + 520f * s * progress
+            val catY = 300f * s + sin(progress * 12f) * 1.5f * s
             drawCat(this, catX, catY, progress)
 
             // 气泡
@@ -120,7 +134,7 @@ fun CatOnPath(
                 val style = TextStyle(fontSize = 13.sp, color = OnPrimaryContainer, fontWeight = FontWeight.Medium)
                 val measured = textMeasurer.measure(msg, style)
                 val bx = catX - measured.size.width / 2f
-                val by = catY - 46.dp.toPx()
+                val by = catY - 92f * s
                 drawRoundRect(
                     Color.White,
                     topLeft = Offset(bx - 8.dp.toPx(), by - 6.dp.toPx()),
@@ -133,72 +147,57 @@ fun CatOnPath(
     }
 }
 
-/** 地面草丛与小花：固定比例坐标，避免逐帧随机造成闪烁。 */
-private fun drawGroundPlants(scope: DrawScope, w: Float, roadY: Float) {
+/** SVG 风格地面花草：草丛 + 五瓣小花，按设计宽 1080 等比绘制。 */
+private fun drawPlantsVector(scope: DrawScope, s: Float) {
     scope.apply {
-        val grassX = listOf(0.27f, 0.33f, 0.40f, 0.47f, 0.54f, 0.61f, 0.68f, 0.75f, 0.82f, 0.89f)
-        grassX.forEachIndexed { i, rx ->
-            val gx = w * rx
-            val gy = roadY + (if (i % 2 == 0) 14.dp.toPx() else 10.dp.toPx())
-            val leaf = Color(0xFF709A68)
-            drawPath(
-                Path().apply {
-                    moveTo(gx - 4.dp.toPx(), gy); lineTo(gx - 1.dp.toPx(), gy - 9.dp.toPx()); lineTo(gx + 1.dp.toPx(), gy)
-                    moveTo(gx, gy); lineTo(gx + 4.dp.toPx(), gy - 11.dp.toPx()); lineTo(gx + 6.dp.toPx(), gy)
-                    moveTo(gx - 7.dp.toPx(), gy); lineTo(gx - 5.dp.toPx(), gy - 6.dp.toPx()); lineTo(gx - 3.dp.toPx(), gy)
-                },
-                leaf,
-            )
+        val tufts = listOf(30f, 56f, 82f, 982f, 958f, 1002f, 90f, 250f, 790f, 960f)
+        tufts.forEachIndexed { i, tx ->
+            val ty = if (i < 6) 318f * s else 444f * s
+            val gx = tx * s
+            drawPath(Path().apply {
+                moveTo(gx, ty); quadraticBezierTo(gx - 5f * s, ty - 18f * s, gx - 10f * s, ty - 24f * s)
+                quadraticBezierTo(gx - 3f * s, ty - 20f * s, gx, ty - 8f * s)
+                quadraticBezierTo(gx + 3f * s, ty - 22f * s, gx + 10f * s, ty - 30f * s)
+                quadraticBezierTo(gx + 6f * s, ty - 16f * s, gx + 5f * s, ty); close()
+            }, Color(0xFF88B95C))
         }
-        val flowers = listOf(
-            Triple(0.30f, 0xFFF4A6B8, -7f), Triple(0.44f, 0xFFF6D365, -3f),
-            Triple(0.58f, 0xFFB9A7E8, -8f), Triple(0.72f, 0xFFF4A6B8, -4f),
-            Triple(0.84f, 0xFFF6D365, -9f),
-        )
-        flowers.forEach { (rx, color, dy) ->
-            val fx = w * rx
-            val fy = roadY + dy.dp.toPx()
-            drawLine(Color(0xFF5A8C5F), Offset(fx, fy + 10.dp.toPx()), Offset(fx, fy + 2.dp.toPx()), strokeWidth = 1.dp.toPx())
+        listOf(
+            Triple(120f, 330f, 0xFFFFFFFF), Triple(138f, 334f, 0xFFF6B8C6),
+            Triple(966f, 330f, 0xFFFFFFFF), Triple(950f, 333f, 0xFFF6B8C6),
+        ).forEach { (fx, fy, color) ->
             val petal = Color(color)
             for (a in 0 until 5) {
                 val ang = a * 2f * Math.PI.toFloat() / 5f
-                drawCircle(
-                    petal,
-                    radius = 2.5.dp.toPx(),
-                    center = Offset(fx + kotlin.math.cos(ang) * 4.dp.toPx(), fy + sin(ang) * 4.dp.toPx()),
-                )
+                drawCircle(petal, 4f * s, Offset((fx + kotlin.math.cos(ang) * 5f) * s, (fy + sin(ang) * 5f) * s))
             }
-            drawCircle(Color(0xFFFFEC9F), radius = 1.75.dp.toPx(), center = Offset(fx, fy))
+            drawCircle(Color(0xFFFFE9A3), 2.8f * s, Offset(fx * s, fy * s))
         }
     }
 }
 
-/** 左侧绿树：树干 + 四条分叉枝条 + 五团层叠叶 + 叶面高光。 */
-private fun drawTree(scope: DrawScope, x: Float, groundY: Float) {
+/** SVG 风格左侧绿树：树干 + 分叉枝条 + 四团叶 + 高光。 */
+private fun drawTreeVector(scope: DrawScope, s: Float) {
     scope.apply {
-        drawLine(Color(0xFF6C5038), Offset(x, groundY), Offset(x - 1.dp.toPx(), groundY - 30.dp.toPx()), strokeWidth = 9.dp.toPx())
-        val branch = Color(0xFF6C5038)
-        listOf(
-            Offset(x - 18.dp.toPx(), groundY - 32.dp.toPx()),
-            Offset(x + 17.dp.toPx(), groundY - 36.dp.toPx()),
-            Offset(x - 22.dp.toPx(), groundY - 42.dp.toPx()),
-            Offset(x + 21.dp.toPx(), groundY - 45.dp.toPx()),
-        ).forEach { end ->
-            drawLine(branch, Offset(x - 1.dp.toPx(), groundY - 22.dp.toPx()), end, strokeWidth = 4.5.dp.toPx())
+        val trunk = Color(0xFF9A6647)
+        drawPath(Path().apply {
+            moveTo(84f * s, 160f * s); lineTo(94f * s, 160f * s)
+            lineTo(96f * s, 312f * s); lineTo(82f * s, 312f * s); close()
+        }, trunk)
+        listOf(58f to 196f, 124f to 199f, 70f to 226f).forEach { (ex, ey) ->
+            drawLine(trunk, Offset(90f * s, (if (ey > 220f) 248f else 228f) * s), Offset(ex * s, ey * s), strokeWidth = 7f * s)
         }
-        drawCircle(Color(0xFF1A744C), radius = 21.dp.toPx(), center = Offset(x - 1.dp.toPx(), groundY - 38.dp.toPx()))
-        drawCircle(Color(0xFF228E5C), radius = 16.dp.toPx(), center = Offset(x - 16.dp.toPx(), groundY - 47.dp.toPx()))
-        drawCircle(Color(0xFF228E5C), radius = 17.dp.toPx(), center = Offset(x + 16.dp.toPx(), groundY - 49.dp.toPx()))
-        drawCircle(Color(0xFF34A46C), radius = 15.dp.toPx(), center = Offset(x - 2.dp.toPx(), groundY - 60.dp.toPx()))
-        drawCircle(Color(0xFF46B67A), radius = 8.dp.toPx(), center = Offset(x - 10.dp.toPx(), groundY - 54.dp.toPx()))
-        drawCircle(Color(0xFF78CD96).copy(alpha = 0.6f), radius = 4.5.dp.toPx(), center = Offset(x + 8.dp.toPx(), groundY - 62.dp.toPx()))
+        drawCircle(Color(0xFFA3C469), 47f * s, Offset(90f * s, 118f * s))
+        drawCircle(Color(0xFFA3C469), 47f * s, Offset(55f * s, 180f * s))
+        drawCircle(Color(0xFFA3C469), 44f * s, Offset(126f * s, 180f * s))
+        drawCircle(Color(0xFFA3C469), 63f * s, Offset(90f * s, 162f * s))
+        drawCircle(Color(0xFFB4D17E).copy(alpha = 0.55f), 18f * s, Offset(74f * s, 146f * s))
     }
 }
 
 /** 小猫：四肢交替摆动、尾巴摇摆、眼睛平时睁开且周期性眨眼。 */
 private fun drawCat(scope: DrawScope, x: Float, y: Float, progress: Float) {
     scope.apply {
-        val white = Color(0xFFFFFDF8)
+        val white = Color(0xFFFFF3C4)   // 柔和淡黄（低饱和，贴合浅绿UI）
         val legSwing = sin(progress * 24f) * 3f            // 四肢摆动（度）
         val tailSwing = sin(progress * 20f + 1f) * 9f      // 尾巴摇摆（px）
         val blinking = System.currentTimeMillis() % 3400L < 170L // 每 3.4 秒眨一次眼
@@ -214,15 +213,15 @@ private fun drawCat(scope: DrawScope, x: Float, y: Float, progress: Float) {
         }
         drawPath(tail, white, style = Stroke(6.dp.toPx()))
         drawLine(
-            Color(0xFFE2E2DC),
+            Color(0xFFEAD9A6),
             Offset(x - 33.dp.toPx(), y - 17.dp.toPx() + tailSwing.dp.toPx()),
             Offset(x - 30.dp.toPx(), y - 18.dp.toPx() + tailSwing.dp.toPx()),
             strokeWidth = 5.dp.toPx(),
         )
 
         // 四肢：前后交替摆动，画在身体之前
-        drawLeg(this, x - 11.dp.toPx(), y + 9.dp.toPx(), legSwing, Color(0xFFEEEEE8))
-        drawLeg(this, x - 4.dp.toPx(),  y + 9.dp.toPx(), -legSwing, Color(0xFFEEEEE8))
+        drawLeg(this, x - 11.dp.toPx(), y + 9.dp.toPx(), legSwing, Color(0xFFF5E7B4))
+        drawLeg(this, x - 4.dp.toPx(),  y + 9.dp.toPx(), -legSwing, Color(0xFFF5E7B4))
         drawLeg(this, x + 6.dp.toPx(),  y + 9.dp.toPx(), -legSwing, white)
         drawLeg(this, x + 13.dp.toPx(), y + 9.dp.toPx(), legSwing, white)
         // 爪垫
@@ -232,11 +231,11 @@ private fun drawCat(scope: DrawScope, x: Float, y: Float, progress: Float) {
 
         // 身体 + 头
         drawOval(white, topLeft = Offset(x - 18.dp.toPx(), y - 2.dp.toPx()), size = Size(36.dp.toPx(), 23.dp.toPx()))
-        drawCircle(Color(0xFFFFFFFF), radius = 11.5.dp.toPx(), center = Offset(x + 16.dp.toPx(), y - 10.dp.toPx()))
+        drawCircle(Color(0xFFFFF6D2), radius = 11.5.dp.toPx(), center = Offset(x + 16.dp.toPx(), y - 10.dp.toPx()))
         // 耳朵（外白内粉）
         drawPath(Path().apply { moveTo(x + 7.dp.toPx(), y - 18.dp.toPx()); lineTo(x + 12.dp.toPx(), y - 31.dp.toPx()); lineTo(x + 19.dp.toPx(), y - 19.dp.toPx()); close() }, white)
         drawPath(Path().apply { moveTo(x + 20.dp.toPx(), y - 19.dp.toPx()); lineTo(x + 27.dp.toPx(), y - 31.dp.toPx()); lineTo(x + 30.dp.toPx(), y - 16.dp.toPx()); close() }, white)
-        val pink = Color(0xFFF6C8D2)
+        val pink = Color(0xFFF2C9BE)   // 柔和橘粉耳内
         drawPath(Path().apply { moveTo(x + 11.dp.toPx(), y - 20.dp.toPx()); lineTo(x + 12.dp.toPx(), y - 27.dp.toPx()); lineTo(x + 17.dp.toPx(), y - 20.dp.toPx()); close() }, pink)
         drawPath(Path().apply { moveTo(x + 22.dp.toPx(), y - 20.dp.toPx()); lineTo(x + 26.dp.toPx(), y - 27.dp.toPx()); lineTo(x + 27.dp.toPx(), y - 18.dp.toPx()); close() }, pink)
 
@@ -260,7 +259,7 @@ private fun drawCat(scope: DrawScope, x: Float, y: Float, progress: Float) {
             drawLine(whisker, Offset(x + 27.dp.toPx(), y + dy.dp.toPx()), Offset(x + 36.dp.toPx(), y + (dy - 2).dp.toPx()), strokeWidth = 0.8.dp.toPx())
         }
         // 胸口浅绒
-        drawOval(Color(0xFFFFFFFF), topLeft = Offset(x + 7.dp.toPx(), y + 2.dp.toPx()), size = Size(12.dp.toPx(), 8.dp.toPx()))
+        drawOval(Color(0xFFFFF8DC), topLeft = Offset(x + 7.dp.toPx(), y + 2.dp.toPx()), size = Size(12.dp.toPx(), 8.dp.toPx()))
     }
 }
 

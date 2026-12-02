@@ -148,33 +148,33 @@ function drawCat(x, y, d) {
 
   noStroke();
   // 尾巴（贝塞尔 + 末端摇摆，白色带浅灰尖）
-  stroke(248); strokeWeight(6); strokeCap(ROUND); noFill();
+  stroke(255, 243, 196); strokeWeight(6); strokeCap(ROUND); noFill();
   beginShape();
   vertex(-18, 2);
   bezierVertex(-36, 2, -40, -16 + tail, -30, -18 + tail);
   endShape();
-  stroke(226, 226, 220); strokeWeight(5);
+  stroke(234, 217, 166); strokeWeight(5);
   line(-33, -17 + tail, -30, -18 + tail);
   noStroke();
 
   // 四肢（前后交替摆动，画在身体之前，深一点的阴影色区分）
-  fill(238, 238, 232);
+  fill(245, 231, 180);
   push(); translate(-11, 9); rotate(leg * PI/180 * 0.55); rect(-3, 0, 6, 13, 3); pop();
   push(); translate(-4, 9);  rotate(-leg * PI/180 * 0.55); rect(-3, 0, 6, 13, 3); pop();
-  fill(252);
+  fill(255, 243, 196);
   push(); translate(6, 9);   rotate(-leg * PI/180 * 0.55); rect(-3, 0, 6, 13, 3); pop();
   push(); translate(13, 9);  rotate(leg * PI/180 * 0.55);  rect(-3, 0, 6, 13, 3); pop();
   // 爪垫
-  fill(244, 196, 205);
+  fill(238, 190, 180);
   circle(-11, 22, 3); circle(-4, 22, 3); circle(6, 22, 3); circle(13, 22, 3);
 
   // 身体 + 头
-  fill(252); ellipse(0, 1, 36, 23);
-  fill(255); circle(16, -10, 23);
+  fill(255, 243, 196); ellipse(0, 1, 36, 23);
+  fill(255, 246, 210); circle(16, -10, 23);
   // 耳朵（外白内粉）
   triangle(7,-18, 12,-31, 19,-19);
   triangle(20,-19, 27,-31, 30,-16);
-  fill(246, 200, 210);
+  fill(242, 201, 190);
   triangle(11,-20, 12,-27, 17,-20);
   triangle(22,-20, 26,-27, 27,-18);
 
@@ -198,7 +198,7 @@ function drawCat(x, y, d) {
   line(11,-4, 2,-6); line(11,-2, 2,-1); line(27,-4, 36,-6); line(27,-2, 36,-1);
   noStroke();
   // 胸口浅绒
-  fill(255); ellipse(13, 6, 12, 8);
+  fill(255, 248, 220); ellipse(13, 6, 12, 8);
   pop();
 }
 

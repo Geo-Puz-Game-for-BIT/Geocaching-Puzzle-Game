@@ -393,6 +393,13 @@ fun MapScreen(
                 )
             }
             if (uiState.debugPanelExpanded) {
+                    // 退出调试：从「我的 → 设置 → 开发者调试」进入后，需要一个明确的关闭入口
+                    OutlinedButton(
+                        onClick = { viewModel.onAction(MapAction.ToggleDebugPanel) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("退出开发者调试")
+                    }
                     if (onOpenWorkpack != null) {
                         OutlinedButton(onClick = onOpenWorkpack) {
                             Text("A 工作包演示（三视野/门/账号/生命周期）")
