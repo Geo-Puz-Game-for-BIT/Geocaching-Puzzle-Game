@@ -1,0 +1,24 @@
+meta {
+  name: Validate current session
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{API_BASE_URL}}/auth/session
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Authorization: Bearer {{ACCOUNT_TOKEN}}
+}
+
+tests {
+  test("Current account is returned", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().data.user.id).to.match(/^usr_/);
+    expect(res.getBody().data.session.id).to.match(/^ses_/);
+  });
+}

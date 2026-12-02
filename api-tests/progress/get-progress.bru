@@ -1,7 +1,7 @@
 meta {
-  name: Get progress (planned)
+  name: Get account progress
   type: http
-  seq: 5
+  seq: 4
 }
 
 get {
@@ -10,8 +10,16 @@ get {
   auth: none
 }
 
-docs {
-  PLANNED ONLY. Endpoint, authorization and request body require OpenAPI review.
-  Not implemented and not included in the Day 1 regression.
-  Do not send to a real environment before completing the contract.
+headers {
+  Accept: application/json
+  Authorization: Bearer {{ACCOUNT_TOKEN}}
+}
+
+tests {
+  test("Progress uses a real account session", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().data.explorationCenters).to.be.an("array");
+    expect(res.getBody().data.completedLandmarkIds).to.be.an("array");
+    expect(res.getBody().data.puzzleSummaries).to.have.length(1);
+  });
 }

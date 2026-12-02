@@ -1,0 +1,32 @@
+meta {
+  name: Login account
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{API_BASE_URL}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "username": "{{TEST_ACCOUNT_USERNAME}}",
+    "password": "{{TEST_ACCOUNT_PASSWORD}}"
+  }
+}
+
+tests {
+  test("Login replaces the session and captures the new token", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().data.token).to.be.a("string");
+    expect(res.getBody().data.session.id).to.match(/^ses_/);
+    bru.setVar("ACCOUNT_TOKEN", res.getBody().data.token);
+  });
+}
