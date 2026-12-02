@@ -12,19 +12,34 @@ import com.bitse.geotreasure.core.location.DemoLocationProvider
 import com.bitse.geotreasure.core.location.LocationPrivacyManager
 import com.bitse.geotreasure.core.location.LocationProvider
 import com.bitse.geotreasure.data.account.CheckInSealStore
-import com.bitse.geotreasure.data.account.DemoAccountSession
+import com.bitse.geotreasure.data.account.AccountRuntimeController
+import com.bitse.geotreasure.data.account.AndroidAccountCredentialStore
 import com.bitse.geotreasure.data.remote.CheckInApi
 import com.bitse.geotreasure.data.remote.CloudBaseApiClient
+import com.bitse.geotreasure.data.remote.AccountApi
 import com.bitse.geotreasure.data.repository.CheckInDraftStore
 import com.bitse.geotreasure.data.repository.CheckInRepository
 import com.bitse.geotreasure.data.repository.CloudBaseLandmarkRepository
 import com.bitse.geotreasure.data.repository.FakeLandmarkRepository
 import com.bitse.geotreasure.data.repository.LandmarkRepository
 import com.bitse.geotreasure.data.repository.RemoteCheckInRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 class AppContainer(private val context: Context) {
-    /** 账号会话（D1 落地前为 Demo 兜底）。 */
-    val accountSession: AccountSession = DemoAccountSession()
+    val accountRuntimeController = AccountRuntimeController(
+        gateway = AccountApi(BuildConfig.API_BASE_URL),
+        credentials = AndroidAccountCredentialStore(context),
+    )
+    val accountSession: AccountSession = accountRuntimeController
+
+    private val accountScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    init {
+        accountScope.launch { accountRuntimeController.restoreSession() }
+    }
 
     val privacyManager = LocationPrivacyManager(context)
     val explorationProgressStore = ExplorationProgressStore(context, accountSession)

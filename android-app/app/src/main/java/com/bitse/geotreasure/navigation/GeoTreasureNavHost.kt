@@ -175,6 +175,7 @@ fun GeoTreasureNavHost() {
         // 账号中心（正式产品入口，2026-12-01）：地图右上头像进入；登录/恢复/锁定为正式 UI
         composable(AppRoutes.ACCOUNT) {
             AccountCenterScreen(
+                controller = container.accountRuntimeController,
                 onBack = navController::popBackStack,
                 onOpenRecords = { navController.navigate(AppRoutes.RECORDS) },
             )

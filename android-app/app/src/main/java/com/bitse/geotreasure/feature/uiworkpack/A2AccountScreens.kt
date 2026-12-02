@@ -73,16 +73,21 @@ import com.bitse.geotreasure.core.ui.theme.Surface as BrandSurface
 @Composable
 fun LoginRegisterWorkpackScreen(
     invalidReason: String?,
-    onLoginSuccess: () -> Unit,
+    onLoginSuccess: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    externalSubmitting: Boolean = false,
+    externalError: String? = null,
+    onSubmitCredentials: ((String, String, Boolean) -> Unit)? = null,
     /** 工作包演示辅助件（模拟失败按钮 / 约定注记）；正式入口（账号中心）传 false。 */
     showDemoHelpers: Boolean = true,
 ) {
     var isRegister by rememberSaveable { mutableStateOf(false) }
     var username by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
-    var isSubmitting by rememberSaveable { mutableStateOf(false) }
-    var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var localSubmitting by rememberSaveable { mutableStateOf(false) }
+    var localError by rememberSaveable { mutableStateOf<String?>(null) }
+    val isSubmitting = if (onSubmitCredentials != null) externalSubmitting else localSubmitting
+    val errorMessage = if (onSubmitCredentials != null) externalError else localError
 
     Column(modifier = modifier.fillMaxSize().background(BrandSurface)) {
         // 顶部头方框：与地图页完全一致的品牌头图（2026-12-02 真机反馈）
@@ -127,7 +132,7 @@ fun LoginRegisterWorkpackScreen(
             Spacer(Modifier.height(20.dp))
             OutlinedTextField(
                 value = username,
-                onValueChange = { username = it; errorMessage = null },
+                onValueChange = { username = it; localError = null },
                 label = { Text("学号 / 用户名") },
                 singleLine = true,
                 enabled = !isSubmitting,
@@ -136,7 +141,7 @@ fun LoginRegisterWorkpackScreen(
             Spacer(Modifier.height(12.dp))
             OutlinedTextField(
                 value = password,
-                onValueChange = { password = it; errorMessage = null },
+                onValueChange = { password = it; localError = null },
                 label = { Text("密码") },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
@@ -170,11 +175,14 @@ fun LoginRegisterWorkpackScreen(
                 text = if (isRegister) "注册并进入恢复" else "登录",
                 enabled = canSubmit,
                 onClick = {
-                    isSubmitting = true
-                    // mock：本地演示成功路径（真实提交接口归 D2；失败路径由「重置演示」按钮触发）
-                    errorMessage = null
-                    isSubmitting = false
-                    onLoginSuccess()
+                    localError = null
+                    if (onSubmitCredentials != null) {
+                        onSubmitCredentials(username, password, isRegister)
+                    } else {
+                        localSubmitting = true
+                        localSubmitting = false
+                        onLoginSuccess?.invoke()
+                    }
                 },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -185,14 +193,14 @@ fun LoginRegisterWorkpackScreen(
                 style = AppButtonStyle.Text,
                 onClick = {
                     isRegister = !isRegister
-                    errorMessage = null
+                    localError = null
                 },
                 modifier = Modifier.fillMaxWidth(),
             )
             // 失败保留表单演示：模拟一次失败，表单不清空（仅工作包演示页显示）
             if (showDemoHelpers) {
                 OutlinedButton(
-                    onClick = { errorMessage = "模拟提交失败：网络错误。表单内容已保留，可直接重试。" },
+                    onClick = { localError = "模拟提交失败：网络错误。表单内容已保留，可直接重试。" },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 8.dp),
