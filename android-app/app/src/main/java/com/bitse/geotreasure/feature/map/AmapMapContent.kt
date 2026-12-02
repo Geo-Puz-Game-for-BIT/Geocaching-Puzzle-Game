@@ -135,6 +135,7 @@ fun AmapMapContent(
                     Offset(origin.first, origin.second),
                     metersPx.toFloat(),
                     bearingDegrees = bearingDeg,
+                    anchorPoint = anchor,
                 ),
             )
         }

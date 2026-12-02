@@ -144,6 +144,8 @@ data class FogGeoFrame(
     val pxPerMeter: Float,
     val pxPerMeterY: Float = pxPerMeter,
     val bearingDegrees: Float = 0f,
+    /** Exact geographic point that originScreen projects. Do not recompute from a different landmark subset. */
+    val anchorPoint: GeoPoint? = null,
 )
 
 /** 迷雾地理锚点：全部地标的包围盒中心；空表时回退良乡校区近似中心 */
@@ -170,7 +172,7 @@ internal fun FogOverlay(
     modifier: Modifier = Modifier,
     geoAnchor: GeoPoint? = null,
 ) {
-    val anchor = remember(landmarks, geoAnchor) { geoAnchor ?: fogAnchorPoint(landmarks) }
+    val anchor = remember(landmarks, geoAnchor, geoFrame?.anchorPoint) { fogRenderAnchor(landmarks, geoFrame?.anchorPoint, geoAnchor) }
     val frame = geoFrame?.let {
         ContinuousFogFrame(anchor, it.originScreen, it.pxPerMeter, it.pxPerMeterY, it.bearingDegrees)
     }
