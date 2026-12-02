@@ -44,10 +44,14 @@ import kotlinx.coroutines.withContext
 import kotlin.math.floor
 
 /**
- * P01 探索页 · 迷雾叠加层 v8.1（E 纹理严格版 + 接缝带有机过渡）。
+ * P01 探索页 · 迷雾叠加层 v8.2（E 纹理严格版 + 接缝带有机过渡 + 云块缩小）。
  *
  * 用户定案：严格按照 E《fog-cloud-texture.png》设计迷雾，不采用图片平移/缩放拼接（无分块），
  * 校外恒全覆盖、校内未探索半透明（底图隐约透出）。
+ *
+ * v8.2（2026-12-02 真机反馈）：云块过大导致开雾效果差 → 全纹理空间尺度等比缩小 0.65×
+ * （E 纹理覆盖范围/偏移、程序化细节基频、域扭曲、接缝带/位移同乘 CLOUD_SCALE），
+ * 云块观感缩小约 35%，v8.1 接缝带有机过渡（非对称位移 + 程序云衔接）完整保留。
  *
  * 实现（宏层直接采样 E 纹理原色——云内光影全保留；细节层程序化补近 zoom 锐度）：
  * 1) 宏层 = E 云纹纹理按「地理米制坐标」采样【原色 RGB】：纹理覆盖 12288m×8192m（8m/px），
@@ -56,8 +60,8 @@ import kotlin.math.floor
  * 2) 细节层 = v6.7 同款域扭曲 fBm + billow 穹顶 + 西北采光（地理锚定，定义域无穷大），
  *    按 E 配色三段映射上色；与宏层按缩放自适应权重混合：远 zoom 细节仅 0.15（E 图保真）
  *    → 近 zoom 0.70（纹理变糊时程序化细节补锐度，大尺度明暗仍来自 E 纹理）；
- * 2b) v8.1 接缝带有机过渡：镜像轴 700m 带内施加独立低频噪声非对称位移（600m，轴两侧
- *     拉取不同纹理内容）并把风格一致的程序化云权重抬升至 0.60——衔接处是「生成的
+ * 2b) v8.1 接缝带有机过渡：镜像轴带内（v8.1 时 700m，v8.2 等比 ×0.65）施加独立低频噪声非对称位移
+ *     （轴两侧拉取不同纹理内容）并把风格一致的程序化云权重抬升至 0.60——衔接处是「生成的
  *     符合风格的云层」而非单纯镜像拼接（离屏 render_fog_v81.py 核对：对称纹消除）；
  * 3) 透明度由 ALPHA_8 遮罩逐点决定（[FogMaskBuilder]）：校外恒 1 → 校界羽化 →
  *    校内统一朦胧半透明 → 已打卡/临时视野/历史探索带按揭雾权重径向减淡；
@@ -77,28 +81,31 @@ private const val PUFF_RISE_M = 140f          // 飘散上升高度（地面米�
 private const val PUFF_SPREAD_M = 260f        // 飘散横向距离（地面米）
 private const val PUFF_CLOUD_M = 90f          // 飘散小云地面尺寸（米）
 private const val MARKER_HOLE_DP = 30f        // 高德路径：marker 透出小孔半径（dp）
-private const val NOISE_BASE_WAVE_M = 480f   // 细节噪声基频波长（米），细节逐倍频到 ~30m
+private const val NOISE_BASE_WAVE_M = 312f    // 细节噪声基频波长（米）＝480×0.65，细节逐倍频到 ~20m
 private const val NOISE_SHEET_M = 12288f     // 回退混合噪声图地面边长（米，单次放置不拼接）
 private const val NOISE_SHEET_PX = 1024      // 回退混合噪声图边长像素（~12m/px）
 
-// —— E 纹理宏层参数（离屏渲染 .cache/render_fog_e_tex.py 对照校准）——
+// —— v8.2 云块缩小系数（2026-12-02 真机反馈）：v8.1 全部纹理空间米制参数 × 0.65 ——
+private const val CLOUD_SCALE = 0.65f
+
+// —— E 纹理宏层参数（离屏渲染 .cache/render_fog_e_tex.py 对照校准；v8.2 已 ×0.65）——
 private const val TEX_ASSET_NAME = "fog-cloud-texture.png"
-private const val TEX_SPAN_E_M = 3072f       // 纹理横向覆盖地面米数（1536px，2m/px；镜像轴间距 3072m）
-private const val TEX_SPAN_N_M = 2048f       // 纹理纵向覆盖地面米数（1024px，2m/px；镜像轴间距 2048m）
-private const val TEX_OFF_E_M = 1500f        // 采样偏移：把镜像轴挪离校区（轴不进常规视口）
-private const val TEX_OFF_N_M = 1000f
+private const val TEX_SPAN_E_M = 1996.8f     // 纹理横向覆盖地面米数（=3072×0.65；镜像轴间距）
+private const val TEX_SPAN_N_M = 1331.2f     // 纹理纵向覆盖地面米数（=2048×0.65；镜像轴间距）
+private const val TEX_OFF_E_M = 975f         // 采样偏移：把镜像轴挪离校区（=1500×0.65）
+private const val TEX_OFF_N_M = 650f
 private const val PROC_W_FAR = 0.15f         // 细节层权重：总览 zoom（E 图原色保真、纹素≤1.5px 锐利）
 private const val PROC_W_NEAR = 0.70f        // 细节层权重：近 zoom（程序化细节补锐度）
 private const val PROC_PPM_FAR = 0.75f       // 权重过渡区间（每米像素；>0.75 时纹理开始被拉伸变糊）
 private const val PROC_PPM_NEAR = 4.0f
-private const val WARP_M = 600f              // 纹理坐标域扭曲幅度（米，±0.3×600≈±180m 位移）
+private const val WARP_M = 390f              // 纹理坐标域扭曲幅度（米）＝600×0.65
 
-// —— v8.1 接缝带有机过渡（离屏 .cache/render_fog_v81.py 核对定稿）——
+// —— v8.1 接缝带有机过渡（离屏 .cache/render_fog_v81.py 核对定稿；v8.2 已 ×0.65）——
 // 镜像轴附近不采用单纯拼接：带内施加「非对称位移」（独立低频噪声，从轴两侧拉取不同纹理内容破对称）
 // 并把风格一致的程序化云（v6.7 数学+E 配色）权重抬升，实现生成式衔接。
-private const val SEAM_BAND_OUT_M = 700f     // 带外缘：距镜像轴 ≥700m 仅基础域扭曲
-private const val SEAM_BAND_CORE_M = 220f    // 带内核：接缝效果全开
-private const val SEAM_SHIFT_M = 600f        // 非对称位移幅度（×n2∈[-0.5,0.5]，低频 fbm3@0.4）
+private const val SEAM_BAND_OUT_M = 455f     // 带外缘：距镜像轴 ≥455m 仅基础域扭曲（=700×0.65）
+private const val SEAM_BAND_CORE_M = 143f    // 带内核：接缝效果全开（=220×0.65）
+private const val SEAM_SHIFT_M = 390f        // 非对称位移幅度（×n2∈[-0.5,0.5]，低频 fbm3；=600×0.65）
 private const val SEAM_PROC_CAP = 0.60f      // 接缝带程序化权重上限（effw = max(procW, seam×cap)）
 
 private fun procWeight(ppm: Float): Float {
@@ -118,7 +125,7 @@ private const val THRESH_HHI = 0.803f
  * 细节：v6.7 域扭曲 fBm + billow 穹顶 + 西北采光，E 配色三段映射；权重随缩放自适应（uProcW）。
  * fragCoord = 旋转后局部屏幕坐标（与 uOrigin/uPpm 同一坐标系），随地图平移/缩放/旋转。
  */
-private const val FOG_NOISE_AGSL = """
+private val FOG_NOISE_AGSL = """
 uniform float2 uOrigin;
 uniform float2 uPpm;
 uniform shader uTex;
@@ -191,7 +198,7 @@ float3 procCloud(float2 p) {
 
 half4 main(float2 fragCoord) {
     float2 geo = (fragCoord - uOrigin) / uPpm;
-    float2 p = geo / 480.0;
+    float2 p = geo / ${NOISE_BASE_WAVE_M};
     // 域扭曲场（与细节层共享同一 fbm，零额外采样成本）
     float w = fbm5(p * 0.55 + float2(31.7, 11.3));
     float dw = w - 0.5;
@@ -200,13 +207,13 @@ half4 main(float2 fragCoord) {
     float my = uTexOff.y - geo.y;
     float rx = mx - uTexSpan.x * floor(mx / uTexSpan.x + 0.5);
     float ry = my - uTexSpan.y * floor(my / uTexSpan.y + 0.5);
-    float sx = smoothstep(0.0, 1.0, (700.0 - abs(rx)) / 480.0);
-    float sy = smoothstep(0.0, 1.0, (700.0 - abs(ry)) / 480.0);
+    float sx = smoothstep(0.0, 1.0, (${SEAM_BAND_OUT_M} - abs(rx)) / ${SEAM_BAND_OUT_M - SEAM_BAND_CORE_M});
+    float sy = smoothstep(0.0, 1.0, (${SEAM_BAND_OUT_M} - abs(ry)) / ${SEAM_BAND_OUT_M - SEAM_BAND_CORE_M});
     // 非对称位移：独立低频噪声（fbm3@0.4，异种子），轴两侧采样不同内容 → 镜像对称不可感知
     float n2x = fbm3(p * 0.4 + float2(5.31, 9.87)) - 0.5;
     float n2y = fbm3(p * 0.4 + float2(17.9, 2.13)) - 0.5;
-    float dispX = dw * uWarpM + n2x * 600.0 * sx;
-    float dispY = dw * uWarpM + n2y * 600.0 * sy;
+    float dispX = dw * uWarpM + n2x * ${SEAM_SHIFT_M} * sx;
+    float dispY = dw * uWarpM + n2y * ${SEAM_SHIFT_M} * sy;
     // 宏层：E 云纹原色 + 位移（镜像包裹、地理锚定、接缝带有机过渡）
     float2 texel = (float2(mx + dispX, my + dispY)) / uTexSpan * uTexSize;
     half3 texC = uTex.eval(texel).rgb;

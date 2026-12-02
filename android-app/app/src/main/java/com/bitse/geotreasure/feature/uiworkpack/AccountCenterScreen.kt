@@ -1,6 +1,7 @@
 package com.bitse.geotreasure.feature.uiworkpack
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,15 +15,21 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -32,13 +39,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.bitse.geotreasure.BuildConfig
 import com.bitse.geotreasure.core.ui.components.AppButton
 import com.bitse.geotreasure.core.ui.components.AppButtonStyle
-import com.bitse.geotreasure.core.ui.components.BannerBar
-import com.bitse.geotreasure.core.ui.components.BannerTone
 import com.bitse.geotreasure.core.ui.theme.OnSurface
 import com.bitse.geotreasure.core.ui.theme.OnSurfaceVariant
 import com.bitse.geotreasure.core.ui.theme.Primary
@@ -46,9 +54,10 @@ import com.bitse.geotreasure.core.ui.theme.Surface as BrandSurface
 import kotlinx.coroutines.delay
 
 /**
- * 账号中心（正式产品入口，2026-12-01）：
+ * 账号中心（正式产品入口，2026-12-01；2026-12-02 真机反馈补齐正式产品结构）：
  * 地图右上头像进入，承载 A2 的状态→页面映射（AccountPageRouter）。
- *
+ * 在线/只读态页面：账号名片 + 探索记录（我的记录）+ 通用（设置·即将开放 / 关于·版本）
+ * + 退出登录；状态源仍为 mock（D1 未交付前的约定 mock，不写死业务成功）。
  * 状态源仍为 [MockAccountStateSource]（D1 未交付前的约定 mock，不写死业务成功）：
  * D 落地后仅需把真实 AccountState 映射到 [AccountWorkpackPhase]，本页 UI 不改。
  * 登录页 / 锁定页 / 退出待确认遮罩 / 离线只读横幅均为正式 UI（不再是 debug 演示件）。
@@ -117,7 +126,7 @@ fun AccountCenterScreen(
     }
 }
 
-/** 有效在线 / 离线只读态的账号中心内容。 */
+/** 有效在线 / 离线只读态的账号中心内容（2026-12-02 真机反馈：补齐正式产品结构）。 */
 @Composable
 private fun AccountCenterContent(
     accountId: String,
@@ -127,6 +136,8 @@ private fun AccountCenterContent(
     onOpenRecords: () -> Unit,
     onLogout: () -> Unit,
 ) {
+    var showAbout by remember { mutableStateOf(false) }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -156,44 +167,73 @@ private fun AccountCenterContent(
             )
         }
 
+        // 账号名片
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(72.dp)
+                    .background(Primary.copy(alpha = 0.12f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Rounded.Person,
+                    contentDescription = null,
+                    tint = Primary,
+                    modifier = Modifier.size(36.dp),
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(
+                accountId,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = OnSurface,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                if (readonly) "离线只读 · 会话代次 $sessionVersion" else "有效在线 · 会话代次 $sessionVersion",
+                style = AppTextDefaults.small,
+                color = OnSurfaceVariant,
+            )
+        }
+
+        Spacer(Modifier.height(20.dp))
         Column(
             modifier = Modifier.padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Spacer(Modifier.height(8.dp))
             if (readonly) {
                 OfflineReadonlyBanner()
             }
 
-            // 账号信息卡
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .background(Primary.copy(alpha = 0.12f), CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(Icons.Rounded.Person, contentDescription = null, tint = Primary)
-                }
-                Spacer(Modifier.size(14.dp))
-                Column {
-                    Text(accountId, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = OnSurface)
-                    Text(
-                        "会话代次 $sessionVersion · ${if (readonly) "离线只读" else "有效在线"}",
-                        style = AppTextDefaults.small,
-                        color = OnSurfaceVariant,
-                    )
-                }
-            }
-
-            // 入口：我的记录
-            AppButton(
-                text = "我的记录（拼图碎片 / 打卡历史）",
+            SectionLabel("探索记录")
+            AccountMenuRow(
+                icon = Icons.Rounded.AutoAwesome,
+                title = "我的记录",
+                subtitle = "拼图碎片 · 打卡历史",
                 onClick = onOpenRecords,
-                style = AppButtonStyle.Tonal,
-                modifier = Modifier.fillMaxWidth(),
             )
 
+            SectionLabel("通用")
+            AccountMenuRow(
+                icon = Icons.Rounded.Settings,
+                title = "设置",
+                subtitle = "更多功能将随版本更新开放",
+                trailingLabel = "即将开放",
+                enabled = false,
+            )
+            AccountMenuRow(
+                icon = Icons.Rounded.Info,
+                title = "关于",
+                subtitle = "校园地标寻宝 ${BuildConfig.VERSION_NAME}" +
+                    if (BuildConfig.DEBUG) "（调试版）" else "",
+                onClick = { showAbout = true },
+            )
+
+            Spacer(Modifier.height(6.dp))
             // 退出登录（A2：先「退出待确认」遮罩，未收到服务端终态绝不进登录页）
             AppButton(
                 text = "退出登录",
@@ -201,15 +241,104 @@ private fun AccountCenterContent(
                 style = AppButtonStyle.Text,
                 modifier = Modifier.fillMaxWidth(),
             )
-
-            if (readonly) {
-                BannerBar(
-                    text = "离线只读期间：打卡、拍照提交、刷新不可用；数据恢复模块将在回到在线后自动重试。",
-                    tone = BannerTone.Info,
-                    icon = Icons.Rounded.CloudOff,
-                )
-            }
             Spacer(Modifier.height(16.dp))
+        }
+    }
+
+    if (showAbout) {
+        AlertDialog(
+            onDismissRequest = { showAbout = false },
+            confirmButton = {
+                TextButton(onClick = { showAbout = false }) { Text("知道了") }
+            },
+            title = { Text("关于", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        "校园地标寻宝 · 良乡校区",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = OnSurface,
+                    )
+                    Text(
+                        "版本 ${BuildConfig.VERSION_NAME}" +
+                            if (BuildConfig.DEBUG) "（debug 构建）" else "（release 构建）",
+                        style = AppTextDefaults.small,
+                        color = OnSurfaceVariant,
+                    )
+                    Text(
+                        "账号与数据状态由 D 数据恢复模块接入后实时驱动，当前界面为 A2 工作包正式 UI。",
+                        style = AppTextDefaults.small,
+                        color = OnSurfaceVariant,
+                    )
+                }
+            },
+        )
+    }
+}
+
+/** 分组小标题 */
+@Composable
+private fun SectionLabel(text: String) {
+    Text(
+        text,
+        style = AppTextDefaults.caption,
+        fontWeight = FontWeight.Bold,
+        color = OnSurfaceVariant,
+        modifier = Modifier.padding(top = 4.dp, start = 4.dp),
+    )
+}
+
+/** 账号中心菜单行（图标 + 标题 + 副标题 + 尾部角标/箭头） */
+@Composable
+private fun AccountMenuRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    trailingLabel: String? = null,
+    enabled: Boolean = true,
+    onClick: (() -> Unit)? = null,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+            .clickable(enabled = enabled && onClick != null) { onClick?.invoke() }
+            .padding(horizontal = 14.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = if (enabled) Primary else OnSurfaceVariant,
+            modifier = Modifier.size(22.dp),
+        )
+        Spacer(Modifier.size(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = if (enabled) OnSurface else OnSurfaceVariant,
+            )
+            Text(subtitle, style = AppTextDefaults.small, color = OnSurfaceVariant)
+        }
+        if (trailingLabel != null) {
+            Text(
+                trailingLabel,
+                style = AppTextDefaults.caption,
+                color = OnSurfaceVariant,
+                modifier = Modifier
+                    .background(OnSurfaceVariant.copy(alpha = 0.12f), RoundedCornerShape(50))
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
+            )
+        } else if (onClick != null) {
+            Icon(
+                Icons.Rounded.ChevronRight,
+                contentDescription = null,
+                tint = OnSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
         }
     }
 }
