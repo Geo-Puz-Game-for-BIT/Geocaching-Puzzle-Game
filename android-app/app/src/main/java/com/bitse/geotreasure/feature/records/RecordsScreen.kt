@@ -179,8 +179,7 @@ fun RecordsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val accountLabel = username?.takeIf { it.isNotBlank() }
-        ?: accountId.takeIf { it.isNotBlank() }
-        ?: "未登录"
+        ?: if (accountId.isNotBlank()) "已登录账号" else "未登录"
 
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color(0xFFF8F7F2),
@@ -257,11 +256,9 @@ fun RecordsScreen(
 @Composable
 private fun AccountCard(accountId: String, username: String?) {
     val accountLabel = username?.takeIf { it.isNotBlank() }
-        ?: accountId.takeIf { it.isNotBlank() }
-        ?: "未登录"
+        ?: if (accountId.isNotBlank()) "已登录账号" else "未登录"
     val avatarLabel = username?.trim()?.firstOrNull()?.uppercaseChar()?.toString()
-        ?: accountId.trim().firstOrNull()?.uppercaseChar()?.toString()
-        ?: "?"
+        ?: if (accountId.isNotBlank()) "用" else "?"
     val accountDescription = if (accountId.isBlank() && username.isNullOrBlank()) {
         "账号未登录 · 良乡校区"
     } else {
