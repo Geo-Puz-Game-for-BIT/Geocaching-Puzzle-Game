@@ -31,11 +31,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,13 +45,17 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.bitse.geotreasure.BuildConfig
+import com.bitse.geotreasure.core.account.AccountLifecycle
+import com.bitse.geotreasure.core.account.AccountSessionState
 import com.bitse.geotreasure.core.ui.components.AppButton
 import com.bitse.geotreasure.core.ui.components.AppButtonStyle
 import com.bitse.geotreasure.core.ui.theme.OnSurface
 import com.bitse.geotreasure.core.ui.theme.OnSurfaceVariant
 import com.bitse.geotreasure.core.ui.theme.Primary
 import com.bitse.geotreasure.core.ui.theme.Surface as BrandSurface
-import kotlinx.coroutines.delay
+import com.bitse.geotreasure.data.account.AccountOperationState
+import com.bitse.geotreasure.data.account.AccountRuntimeController
+import kotlinx.coroutines.launch
 
 /**
  * 账号中心（正式产品入口，2026-12-01；2026-12-02 真机反馈补齐正式产品结构）：
@@ -64,20 +68,15 @@ import kotlinx.coroutines.delay
  */
 @Composable
 fun AccountCenterScreen(
+    controller: AccountRuntimeController,
     onBack: () -> Unit,
     onOpenRecords: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val source = remember { MockAccountStateSource() }
-    val account by source.state.collectAsState()
-
-    // mock 状态源：初始化后进入「未登录」（借用 INVALID_RELOGIN 进登录页，invalidReason 为空
-    // 即不显示失效提示）——2026-12-02 真机反馈：登录/注册按键需要可见。
-    // 真实登录/注册校验归 D1/D2；D 落地后由真实状态驱动同一 Phase，本页 UI 不改。
-    LaunchedEffect(Unit) {
-        delay(600)
-        source.setPhase(AccountWorkpackPhase.INVALID_RELOGIN)
-    }
+    val profileState by controller.accountState.collectAsState()
+    val operation by controller.operation.collectAsState()
+    val account = profileState.toUiModel(operation)
+    val scope = rememberCoroutineScope()
 
     Box(modifier = modifier.fillMaxSize().background(BrandSurface)) {
         when (AccountPageRouter.pageFor(account.phase)) {
@@ -100,7 +99,17 @@ fun AccountCenterScreen(
             AccountPage.LOGIN -> {
                 LoginRegisterWorkpackScreen(
                     invalidReason = account.invalidReason,
-                    onLoginSuccess = { source.setPhase(AccountWorkpackPhase.VALID_ONLINE) },
+                    externalSubmitting = operation.isSubmitting,
+                    externalError = operation.errorMessage,
+                    onSubmitCredentials = { username, password, isRegister ->
+                        scope.launch {
+                            if (isRegister) {
+                                controller.register(username, password)
+                            } else {
+                                controller.login(username, password)
+                            }
+                        }
+                    },
                     showDemoHelpers = false,
                 )
             }
@@ -111,22 +120,53 @@ fun AccountCenterScreen(
                 readonly = account.phase == AccountWorkpackPhase.OFFLINE_READONLY,
                 onBack = onBack,
                 onOpenRecords = onOpenRecords,
-                onLogout = { source.setPhase(AccountWorkpackPhase.LOGOUT_PENDING) },
+                onLogout = { scope.launch { controller.logout() } },
             )
 
             AccountPage.LOCKED -> AccountLockedScreen(
                 phase = account.phase,
                 hint = null,
-                onRetryUnlock = { source.setPhase(AccountWorkpackPhase.VALID_ONLINE) },
+                onRetryUnlock = { scope.launch { controller.logout() } },
             )
 
             AccountPage.LOGOUT_LOCK -> AccountLockedScreen(
                 phase = account.phase,
                 hint = account.pendingLogoutHint ?: "退出请求未完成 · 可重试；未收到服务端终态前不显示登录页",
-                onRetryUnlock = { source.setPhase(AccountWorkpackPhase.VALID_ONLINE) },
+                onRetryUnlock = { scope.launch { controller.logout() } },
             )
         }
     }
+}
+
+private fun AccountSessionState.toUiModel(operation: AccountOperationState): AccountUiModel {
+    val phase = when (lifecycle) {
+        AccountLifecycle.SIGNED_OUT,
+        AccountLifecycle.SIGNING_IN,
+        -> AccountWorkpackPhase.INVALID_RELOGIN
+        AccountLifecycle.VALID_ONLINE -> AccountWorkpackPhase.VALID_ONLINE
+        AccountLifecycle.UNVALIDATED_OFFLINE,
+        AccountLifecycle.TRANSIENT_UNAVAILABLE,
+        -> AccountWorkpackPhase.OFFLINE_READONLY
+        AccountLifecycle.SESSION_INVALID -> AccountWorkpackPhase.INVALID_RELOGIN
+        AccountLifecycle.LOCKED_PENDING_REMOTE_LOGOUT -> AccountWorkpackPhase.LOGOUT_PENDING
+        AccountLifecycle.LOCKED_REMOTE_CONFIRMED -> AccountWorkpackPhase.LOCKED
+    }
+    val reason = when (invalidationReason) {
+        com.bitse.geotreasure.core.account.InvalidationReason.REPLACED ->
+            "账号已在其他设备登录，请重新登录"
+        com.bitse.geotreasure.core.account.InvalidationReason.LOGGED_OUT ->
+            "会话已退出，请重新登录"
+        com.bitse.geotreasure.core.account.InvalidationReason.INVALID ->
+            "登录状态已失效，请重新登录"
+        else -> null
+    }
+    return AccountUiModel(
+        accountId = accountId.orEmpty(),
+        sessionVersion = identityGeneration.toInt(),
+        phase = phase,
+        invalidReason = reason ?: operation.errorMessage,
+        pendingLogoutHint = operation.errorMessage,
+    )
 }
 
 /** 有效在线 / 离线只读态的账号中心内容（2026-12-02 真机反馈：补齐正式产品结构）。 */
