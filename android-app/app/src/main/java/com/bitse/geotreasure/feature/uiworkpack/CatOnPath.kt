@@ -49,7 +49,7 @@ fun CatOnPath(
     val context = LocalContext.current
     val textMeasurer = rememberTextMeasurer()
     // 踱步：0→1 往复，速度适中（单程约 4.2 秒）
-    val infinite by rememberInfiniteTransition(label = "catStroll")
+    val infinite = rememberInfiniteTransition(label = "catStroll")
     val progress by infinite.animateFloat(
         initialValue = 0f, targetValue = 1f,
         animationSpec = infiniteRepeatable(

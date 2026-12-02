@@ -47,16 +47,21 @@ class AccountApi(
 ) : AccountGateway {
     private val rootUrl = normalizedApiBaseUrl(baseUrl)
 
+    private fun endpoint(path: String): String {
+        if (rootUrl.isBlank()) throw AccountApiException("NOT_CONFIGURED", false, "账号服务端地址未配置")
+        return "$rootUrl/$path"
+    }
+
     override fun register(username: String, password: String): AccountAuthResult =
-        parseAuth(execute(postCredentials("$rootUrl/auth/register", username, password)))
+        parseAuth(execute(postCredentials(endpoint("auth/register"), username, password)))
 
     override fun login(username: String, password: String): AccountAuthResult =
-        parseAuth(execute(postCredentials("$rootUrl/auth/login", username, password)))
+        parseAuth(execute(postCredentials(endpoint("auth/login"), username, password)))
 
     override fun session(token: String): AccountCurrentSession {
         val response = execute(
             Request.Builder()
-                .url("$rootUrl/auth/session")
+                .url(endpoint("auth/session"))
                 .header("Authorization", "Bearer $token")
                 .get()
                 .build(),
@@ -67,7 +72,7 @@ class AccountApi(
     override fun logout(token: String) {
         execute(
             Request.Builder()
-                .url("$rootUrl/auth/logout")
+                .url(endpoint("auth/logout"))
                 .header("Authorization", "Bearer $token")
                 .post(ByteArray(0).toRequestBody(null))
                 .build(),

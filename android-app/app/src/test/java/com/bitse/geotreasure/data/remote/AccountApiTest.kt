@@ -11,6 +11,20 @@ import org.junit.Before
 import org.junit.Test
 
 class AccountApiTest {
+    @Test
+    fun missingBaseUrl_returnsConfigurationErrorBeforeBuildingAnyRequest() {
+        val missing=AccountApi("")
+        val calls=listOf<() -> Unit>(
+            {missing.login("campus_player","password-123")},
+            {missing.register("campus_player","password-123")},
+            {missing.session("unused")},
+            {missing.logout("unused")},
+        )
+        calls.forEach { call ->
+            val error=assertThrows(AccountApiException::class.java){call()}
+            assertEquals("NOT_CONFIGURED",error.code)
+        }
+    }
     private lateinit var server: MockWebServer
 
     @Before

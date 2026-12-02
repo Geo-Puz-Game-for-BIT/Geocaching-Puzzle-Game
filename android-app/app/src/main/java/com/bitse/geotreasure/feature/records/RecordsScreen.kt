@@ -1,5 +1,8 @@
 package com.bitse.geotreasure.feature.records
 
+import androidx.compose.foundation.layout.heightIn
+import com.bitse.geotreasure.core.ui.theme.OnSurface
+
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement

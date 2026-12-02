@@ -58,7 +58,7 @@ android {
         buildConfigField(
             "boolean",
             "HAS_CLOUD_API",
-            (normalizedApiBaseUrl.isNotBlank() && demoAuthToken.isNotBlank()).toString(),
+            normalizedApiBaseUrl.isNotBlank().toString(),
         )
     }
 
