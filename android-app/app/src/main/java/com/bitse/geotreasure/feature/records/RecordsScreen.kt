@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -65,6 +66,7 @@ import com.bitse.geotreasure.core.ui.components.AppTabBar
 import com.bitse.geotreasure.core.ui.components.LandmarkImage
 import com.bitse.geotreasure.core.ui.theme.AppText
 import com.bitse.geotreasure.core.ui.theme.ErrorRed
+import com.bitse.geotreasure.core.ui.theme.OnSurface
 import com.bitse.geotreasure.core.ui.theme.OnSurfaceVariant
 import com.bitse.geotreasure.core.ui.theme.Primary
 import androidx.compose.runtime.mutableStateOf

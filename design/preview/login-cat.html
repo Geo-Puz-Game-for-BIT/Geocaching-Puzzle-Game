@@ -40,10 +40,20 @@
   </div>
 </div>
 <script>
-// p5.js 预览：横向小路 + 左侧绿树 + 来回踱步的可交互小白猫
+// p5.js 预览：横向小路 + 左侧带枝条的绿树 + 地面花草 + 四肢摆动/尾巴摇摆/会眨眼的小白猫
 const WORDS = ['喵~','快登陆吧~','一起寻宝吧~'];
 let catX, dir = 1, bubbleUntil = 0, lastTap = 0;
 const ROAD_Y = 132, CAT_Y = 108, X_MIN = 76, X_MAX = 340;
+// 固定花草坐标（不随帧随机闪烁）：[x, y, 类型, 色相]
+const GRASS = [
+  [104,150,0],[128,146,1],[156,152,0],[182,147,1],[210,151,0],[238,146,1],
+  [266,152,0],[294,147,1],[322,151,0],[348,146,1],[90,164,1],[140,167,0],
+  [196,163,0],[252,167,1],[308,163,0],[344,166,1]
+];
+const FLOWERS = [
+  [118,139,'#F4A6B8'],[172,143,'#F6D365'],[228,138,'#B9A7E8'],
+  [284,142,'#F4A6B8'],[330,137,'#F6D365'],[202,158,'#B9A7E8']
+];
 
 function setup() {
   const c = createCanvas(390, 190);
@@ -54,21 +64,26 @@ function setup() {
 
 function draw() {
   clear();
+  // 草地底色（上半）
+  noStroke(); fill(226, 238, 220); rect(0, 0, 390, ROAD_Y);
   // 小路（浅色横带 + 虚线中线）
-  noStroke(); fill(222, 229, 217); rect(0, ROAD_Y, 390, 190 - ROAD_Y);
-  stroke(255,255,255,180); strokeWeight(2); drawingContext.setLineDash([8,8]);
-  line(0, ROAD_Y + 26, 390, ROAD_Y + 26); drawingContext.setLineDash([]);
+  fill(222, 229, 217); rect(0, ROAD_Y, 390, 190 - ROAD_Y);
+  stroke(255,255,255,190); strokeWeight(2); drawingContext.setLineDash([8,8]);
+  line(0, ROAD_Y + 24, 390, ROAD_Y + 24); drawingContext.setLineDash([]);
   noStroke();
-  // 左侧绿树（三层叶团 + 树干）
-  fill(110, 82, 58); rect(38, ROAD_Y - 8, 10, 20, 3);
-  fill(28, 122, 80); circle(43, ROAD_Y - 26, 46);
-  fill(38, 145, 94); circle(30, ROAD_Y - 34, 34); circle(57, ROAD_Y - 36, 36);
-  fill(56, 168, 110); circle(43, ROAD_Y - 48, 30);
-  // 小猫踱步
+
+  // 地面花草
+  drawGroundPlants();
+
+  // 左侧绿树（树干 + 分叉枝条 + 五团叶）
+  drawTree(43, ROAD_Y);
+
+  // 小猫踱步（往复，速度适中）
   catX += 0.55 * dir;
   if (catX > X_MAX) { catX = X_MAX; dir = -1; }
   if (catX < X_MIN) { catX = X_MIN; dir = 1; }
   drawCat(catX, CAT_Y + Math.sin(frameCount * 0.12) * 1.5, dir);
+
   // 气泡超时收起（每次点击只弹一次）
   if (bubbleUntil && millis() > bubbleUntil) {
     document.getElementById('bubble').style.display = 'none';
@@ -76,39 +91,128 @@ function draw() {
   }
 }
 
+function drawGroundPlants() {
+  noStroke();
+  // 草丛：两片细叶 + 一小撮
+  GRASS.forEach(function(g) {
+    const x = g[0], y = g[1];
+    fill(g[2] ? 96 : 112, g[2] ? 158 : 140, g[2] ? 104 : 84);
+    push(); translate(x, y);
+    triangle(-4,0, -1,-9, 1,0);
+    triangle(0,0, 4,-11, 6,0);
+    triangle(-7,0, -5,-6, -3,0);
+    pop();
+  });
+  // 小花：五瓣 + 花心
+  FLOWERS.forEach(function(f) {
+    const x = f[0], y = f[1];
+    stroke(90,140,95); strokeWeight(1);
+    line(x, y+10, x, y+2);
+    noStroke(); fill(f[2]);
+    for (let a = 0; a < 5; a++) {
+      const ang = a * TWO_PI / 5;
+      circle(x + Math.cos(ang)*4, y + Math.sin(ang)*4, 5);
+    }
+    fill(255, 236, 160); circle(x, y, 3.5);
+  });
+}
+
+function drawTree(x, groundY) {
+  // 树干
+  stroke(108, 80, 56); strokeWeight(9); strokeCap(ROUND);
+  line(x, groundY, x - 1, groundY - 30);
+  // 枝条（向左右上方分叉）
+  strokeWeight(4.5);
+  line(x - 1, groundY - 18, x - 18, groundY - 32);
+  line(x - 1, groundY - 22, x + 17, groundY - 36);
+  line(x - 10, groundY - 28, x - 22, groundY - 42);
+  line(x + 9, groundY - 30, x + 21, groundY - 45);
+  noStroke();
+  // 叶团（层叠，绿意盎然）
+  fill(26, 116, 76);  circle(x - 1, groundY - 38, 42);
+  fill(34, 142, 92);  circle(x - 16, groundY - 47, 32);
+  fill(34, 142, 92);  circle(x + 16, groundY - 49, 34);
+  fill(52, 164, 108); circle(x - 2, groundY - 60, 30);
+  fill(70, 182, 122); circle(x - 10, groundY - 54, 16);
+  // 叶面高光
+  fill(120, 205, 150, 150); circle(x + 8, groundY - 62, 9);
+}
+
 function drawCat(x, y, d) {
   push(); translate(x, y); scale(d, 1);
+  const step = frameCount * 0.20;          // 步态相位
+  const leg = Math.sin(step) * 5;          // 四肢摆动（度）
+  const tail = Math.sin(frameCount * 0.10) * 9; // 尾巴摇摆（px）
+  const blinkPhase = millis() % 3400;
+  const blinking = blinkPhase < 170;       // 每 3.4 秒眨一次眼
+
   noStroke();
-  // 尾巴（轻摆）
-  stroke(245); strokeWeight(6); strokeCap(ROUND); noFill();
-  beginShape(); vertex(-20, 4); bezierVertex(-34, 2, -34, -14, -26, -12); endShape();
-  noStroke(); fill(252);
+  // 尾巴（贝塞尔 + 末端摇摆，白色带浅灰尖）
+  stroke(248); strokeWeight(6); strokeCap(ROUND); noFill();
+  beginShape();
+  vertex(-18, 2);
+  bezierVertex(-36, 2, -40, -16 + tail, -30, -18 + tail);
+  endShape();
+  stroke(226, 226, 220); strokeWeight(5);
+  line(-33, -17 + tail, -30, -18 + tail);
+  noStroke();
+
+  // 四肢（前后交替摆动，画在身体之前，深一点的阴影色区分）
+  fill(238, 238, 232);
+  push(); translate(-11, 9); rotate(leg * PI/180 * 0.55); rect(-3, 0, 6, 13, 3); pop();
+  push(); translate(-4, 9);  rotate(-leg * PI/180 * 0.55); rect(-3, 0, 6, 13, 3); pop();
+  fill(252);
+  push(); translate(6, 9);   rotate(-leg * PI/180 * 0.55); rect(-3, 0, 6, 13, 3); pop();
+  push(); translate(13, 9);  rotate(leg * PI/180 * 0.55);  rect(-3, 0, 6, 13, 3); pop();
+  // 爪垫
+  fill(244, 196, 205);
+  circle(-11, 22, 3); circle(-4, 22, 3); circle(6, 22, 3); circle(13, 22, 3);
+
   // 身体 + 头
-  ellipse(0, 4, 34, 24); circle(14, -8, 22);
-  // 耳朵
-  triangle(6,-16, 10,-28, 16,-18); triangle(18,-18, 24,-28, 26,-15);
-  // 眼睛（闭眼慵懒）
-  stroke(90); strokeWeight(1.5); noFill();
-  arc(11,-8,5,3,0,PI); arc(19,-8,5,3,0,PI);
-  // 鼻子
-  noStroke(); fill(230,150,160); circle(15,-4,2.5);
-  // 爪子
-  fill(252); ellipse(-8,16,8,5); ellipse(8,16,8,5);
+  fill(252); ellipse(0, 1, 36, 23);
+  fill(255); circle(16, -10, 23);
+  // 耳朵（外白内粉）
+  triangle(7,-18, 12,-31, 19,-19);
+  triangle(20,-19, 27,-31, 30,-16);
+  fill(246, 200, 210);
+  triangle(11,-20, 12,-27, 17,-20);
+  triangle(22,-20, 26,-27, 27,-18);
+
+  // 眼睛（平时睁开有高光，每隔几秒眨一次）
+  if (blinking) {
+    stroke(85); strokeWeight(1.6); noFill();
+    line(12,-11, 18,-11); line(21,-11, 27,-11);
+    noStroke();
+  } else {
+    noStroke(); fill(70, 84, 78);
+    circle(15,-11, 4.5); circle(24,-11, 4.5);
+    fill(255); circle(16,-12, 1.6); circle(25,-12, 1.6);
+  }
+  // 鼻子 + 嘴
+  noStroke(); fill(232, 150, 162); circle(19,-6, 2.8);
+  stroke(150); strokeWeight(1);
+  line(19,-5, 19,-3); arc(17,-3,4,3,0,PI); arc(21,-3,4,3,0,PI);
+  noStroke();
+  // 胡须
+  stroke(190); strokeWeight(0.8);
+  line(11,-4, 2,-6); line(11,-2, 2,-1); line(27,-4, 36,-6); line(27,-2, 36,-1);
+  noStroke();
+  // 胸口浅绒
+  fill(255); ellipse(13, 6, 12, 8);
   pop();
 }
 
 function mousePressed() {
   const r = document.getElementById('stage').getBoundingClientRect();
-  const mx = mouseX, my = mouseY - 0; // p5 坐标相对 canvas
-  if (Math.abs(mx - catX) < 34 && Math.abs(my - CAT_Y) < 34) {
+  if (Math.abs(mouseX - catX) < 36 && Math.abs(mouseY - CAT_Y) < 36) {
     const now = millis();
-    if (now - lastTap < 300) return; // 防连点
+    if (now - lastTap < 300) return;
     lastTap = now;
     const b = document.getElementById('bubble');
     b.textContent = WORDS[Math.floor(Math.random() * WORDS.length)];
     b.style.display = 'block';
-    b.style.left = Math.max(8, Math.min(300, mx - 30)) + 'px';
-    b.style.top = Math.max(4, my - 44) + 'px';
+    b.style.left = Math.max(8, Math.min(300, mouseX - 30)) + 'px';
+    b.style.top = Math.max(4, mouseY - 46) + 'px';
     bubbleUntil = now + 1600;
     meow();
   }
@@ -126,7 +230,6 @@ function meow() {
     osc.frequency.setValueAtTime(520, t);
     osc.frequency.exponentialRampToValueAtTime(680, t + 0.12);
     osc.frequency.exponentialRampToValueAtTime(430, t + 0.55);
-    // 慵懒颤音
     const lfo = actx.createOscillator(), lg = actx.createGain();
     lfo.frequency.value = 11; lg.gain.value = 14; lfo.connect(lg); lg.connect(osc.frequency); lfo.start(t); lfo.stop(t + 0.6);
     gain.gain.setValueAtTime(0.0001, t);
