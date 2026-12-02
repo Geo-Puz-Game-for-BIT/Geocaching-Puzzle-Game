@@ -57,8 +57,8 @@ import kotlinx.coroutines.delay
  * 账号中心（正式产品入口，2026-12-01；2026-12-02 真机反馈补齐正式产品结构）：
  * 地图右上头像进入，承载 A2 的状态→页面映射（AccountPageRouter）。
  * 在线/只读态页面：账号名片 + 探索记录（我的记录）+ 通用（设置·即将开放 / 关于·版本）
- * + 退出登录；状态源仍为 mock（D1 未交付前的约定 mock，不写死业务成功）。
- * 状态源仍为 [MockAccountStateSource]（D1 未交付前的约定 mock，不写死业务成功）：
+ * + 退出登录；mock 默认「未登录」→ 登录/注册页（登录/注册提交的校验归 D1/D2，mock 提交
+ * 成功后进在线态）；状态源仍为 [MockAccountStateSource]（D1 未交付前的约定 mock）：
  * D 落地后仅需把真实 AccountState 映射到 [AccountWorkpackPhase]，本页 UI 不改。
  * 登录页 / 锁定页 / 退出待确认遮罩 / 离线只读横幅均为正式 UI（不再是 debug 演示件）。
  */
@@ -71,10 +71,12 @@ fun AccountCenterScreen(
     val source = remember { MockAccountStateSource() }
     val account by source.state.collectAsState()
 
-    // mock 状态源：初始化后进入「有效在线」（D1 交付后由真实状态驱动同一 Phase）
+    // mock 状态源：初始化后进入「未登录」（借用 INVALID_RELOGIN 进登录页，invalidReason 为空
+    // 即不显示失效提示）——2026-12-02 真机反馈：登录/注册按键需要可见。
+    // 真实登录/注册校验归 D1/D2；D 落地后由真实状态驱动同一 Phase，本页 UI 不改。
     LaunchedEffect(Unit) {
         delay(600)
-        source.setPhase(AccountWorkpackPhase.VALID_ONLINE)
+        source.setPhase(AccountWorkpackPhase.INVALID_RELOGIN)
     }
 
     Box(modifier = modifier.fillMaxSize().background(BrandSurface)) {
@@ -99,6 +101,7 @@ fun AccountCenterScreen(
                 LoginRegisterWorkpackScreen(
                     invalidReason = account.invalidReason,
                     onLoginSuccess = { source.setPhase(AccountWorkpackPhase.VALID_ONLINE) },
+                    showDemoHelpers = false,
                 )
             }
 

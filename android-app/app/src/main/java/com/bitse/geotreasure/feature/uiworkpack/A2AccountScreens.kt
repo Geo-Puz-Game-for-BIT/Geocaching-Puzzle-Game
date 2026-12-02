@@ -73,6 +73,8 @@ fun LoginRegisterWorkpackScreen(
     invalidReason: String?,
     onLoginSuccess: () -> Unit,
     modifier: Modifier = Modifier,
+    /** 工作包演示辅助件（模拟失败按钮 / 约定注记）；正式入口（账号中心）传 false。 */
+    showDemoHelpers: Boolean = true,
 ) {
     var isRegister by rememberSaveable { mutableStateOf(false) }
     var username by rememberSaveable { mutableStateOf("") }
@@ -152,18 +154,22 @@ fun LoginRegisterWorkpackScreen(
             },
             modifier = Modifier.fillMaxWidth(),
         )
-        // 失败保留表单演示：模拟一次失败，表单不清空
-        OutlinedButton(
-            onClick = { errorMessage = "模拟提交失败：网络错误。表单内容已保留，可直接重试。" },
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text("（演示）模拟提交失败")
+        // 失败保留表单演示：模拟一次失败，表单不清空（仅工作包演示页显示）
+        if (showDemoHelpers) {
+            OutlinedButton(
+                onClick = { errorMessage = "模拟提交失败：网络错误。表单内容已保留，可直接重试。" },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("（演示）模拟提交失败")
+            }
+            InfoNote(
+                text = "网络失败不会清除本地 Token，也不会自行踢回登录页；是否失效由 D 的终态驱动。",
+                icon = Icons.Rounded.CloudOff,
+                modifier = Modifier.padding(bottom = 16.dp),
+            )
+        } else {
+            Spacer(Modifier.height(16.dp))
         }
-        InfoNote(
-            text = "网络失败不会清除本地 Token，也不会自行踢回登录页；是否失效由 D 的终态驱动。",
-            icon = Icons.Rounded.CloudOff,
-            modifier = Modifier.padding(bottom = 16.dp),
-        )
     }
 }
 
