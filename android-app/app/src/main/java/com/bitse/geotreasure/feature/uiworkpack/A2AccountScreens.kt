@@ -41,11 +41,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.bitse.geotreasure.core.ui.components.AppButton
 import com.bitse.geotreasure.core.ui.components.AppButtonStyle
 import com.bitse.geotreasure.core.ui.components.BannerBar
 import com.bitse.geotreasure.core.ui.components.BannerTone
+import com.bitse.geotreasure.core.ui.components.BrandHeader
 import com.bitse.geotreasure.core.ui.components.InfoNote
 import com.bitse.geotreasure.core.ui.components.SkeletonBox
 import com.bitse.geotreasure.core.ui.theme.AppText
@@ -82,93 +84,129 @@ fun LoginRegisterWorkpackScreen(
     var isSubmitting by rememberSaveable { mutableStateOf(false) }
     var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(BrandSurface)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Spacer(Modifier.height(24.dp))
-        Text(
-            if (isRegister) "注册新账号" else "登录拼迹",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            color = OnSurface,
-        )
-        if (invalidReason != null) {
-            BannerBar(
-                text = invalidReason,
-                tone = BannerTone.Error,
-                icon = Icons.Rounded.ErrorOutline,
-                modifier = Modifier,
-            )
-        }
-        OutlinedTextField(
-            value = username,
-            onValueChange = { username = it; errorMessage = null },
-            label = { Text("学号 / 用户名") },
-            singleLine = true,
-            enabled = !isSubmitting,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        OutlinedTextField(
-            value = password,
-            onValueChange = { password = it; errorMessage = null },
-            label = { Text("密码") },
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            enabled = !isSubmitting,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        // 防重：提交中禁用；失败保留表单（不清空 username/password）
-        val canSubmit = SubmitGuard.canSubmit(isSubmitting, username, password)
-        if (isSubmitting) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CircularProgressIndicator(Modifier.height(20.dp))
-                Text("提交中…（防重：按钮已禁用）", style = AppText.small, color = OnSurfaceVariant)
-            }
-        }
-        if (errorMessage != null) {
-            BannerBar(text = errorMessage.orEmpty(), tone = BannerTone.Error, modifier = Modifier)
-        }
-        AppButton(
-            text = if (isRegister) "注册并进入恢复" else "登录",
-            enabled = canSubmit,
-            onClick = {
-                isSubmitting = true
-                // mock：本地演示成功路径（真实提交接口归 D2；失败路径由「重置演示」按钮触发）
-                errorMessage = null
-                isSubmitting = false
-                onLoginSuccess()
-            },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        AppButton(
-            text = if (isRegister) "已有账号？去登录" else "没有账号？去注册",
-            style = AppButtonStyle.Text,
-            onClick = {
-                isRegister = !isRegister
-                errorMessage = null
-            },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        // 失败保留表单演示：模拟一次失败，表单不清空（仅工作包演示页显示）
-        if (showDemoHelpers) {
-            OutlinedButton(
-                onClick = { errorMessage = "模拟提交失败：网络错误。表单内容已保留，可直接重试。" },
+    Column(modifier = modifier.fillMaxSize().background(BrandSurface)) {
+        // 顶部头方框：与地图页完全一致的品牌头图（2026-12-02 真机反馈）
+        BrandHeader(onProfileClick = {})
+
+        // 表单区：占满剩余空间并垂直居中（2026-12-02 真机反馈：字段置于屏幕中央）
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 28.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                if (isRegister) "注册新账号" else "登录拼迹",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                color = OnSurface,
+                textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text("（演示）模拟提交失败")
-            }
-            InfoNote(
-                text = "网络失败不会清除本地 Token，也不会自行踢回登录页；是否失效由 D 的终态驱动。",
-                icon = Icons.Rounded.CloudOff,
-                modifier = Modifier.padding(bottom = 16.dp),
             )
-        } else {
-            Spacer(Modifier.height(16.dp))
+            Text(
+                "发现校园的另一面",
+                style = AppText.tiny,
+                color = OnSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 2.dp),
+            )
+            if (invalidReason != null) {
+                BannerBar(
+                    text = invalidReason,
+                    tone = BannerTone.Error,
+                    icon = Icons.Rounded.ErrorOutline,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp),
+                )
+            }
+            Spacer(Modifier.height(20.dp))
+            OutlinedTextField(
+                value = username,
+                onValueChange = { username = it; errorMessage = null },
+                label = { Text("学号 / 用户名") },
+                singleLine = true,
+                enabled = !isSubmitting,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(
+                value = password,
+                onValueChange = { password = it; errorMessage = null },
+                label = { Text("密码") },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                enabled = !isSubmitting,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            // 防重：提交中禁用；失败保留表单（不清空 username/password）
+            val canSubmit = SubmitGuard.canSubmit(isSubmitting, username, password)
+            if (isSubmitting) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    CircularProgressIndicator(Modifier.height(20.dp))
+                    Text("提交中…（防重：按钮已禁用）", style = AppText.small, color = OnSurfaceVariant)
+                }
+            }
+            if (errorMessage != null) {
+                BannerBar(
+                    text = errorMessage.orEmpty(),
+                    tone = BannerTone.Error,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp),
+                )
+            }
+            AppButton(
+                text = if (isRegister) "注册并进入恢复" else "登录",
+                enabled = canSubmit,
+                onClick = {
+                    isSubmitting = true
+                    // mock：本地演示成功路径（真实提交接口归 D2；失败路径由「重置演示」按钮触发）
+                    errorMessage = null
+                    isSubmitting = false
+                    onLoginSuccess()
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 20.dp),
+            )
+            AppButton(
+                text = if (isRegister) "已有账号？去登录" else "没有账号？去注册",
+                style = AppButtonStyle.Text,
+                onClick = {
+                    isRegister = !isRegister
+                    errorMessage = null
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            // 失败保留表单演示：模拟一次失败，表单不清空（仅工作包演示页显示）
+            if (showDemoHelpers) {
+                OutlinedButton(
+                    onClick = { errorMessage = "模拟提交失败：网络错误。表单内容已保留，可直接重试。" },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                ) {
+                    Text("（演示）模拟提交失败")
+                }
+                InfoNote(
+                    text = "网络失败不会清除本地 Token，也不会自行踢回登录页；是否失效由 D 的终态驱动。",
+                    icon = Icons.Rounded.CloudOff,
+                    modifier = Modifier.padding(bottom = 16.dp),
+                )
+            } else {
+                Spacer(Modifier.height(24.dp))
+            }
         }
     }
 }
