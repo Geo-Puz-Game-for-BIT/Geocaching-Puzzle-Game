@@ -35,6 +35,7 @@ fun GeoTreasureNavHost() {
     val container = application.container
     // 真实账号态（D 的 AccountSession）：我的页面账号名随登录/换号刷新
     val accountContext by container.accountSession.context.collectAsState()
+    val username by container.accountRuntimeController.username.collectAsState()
 
     NavHost(navController = navController, startDestination = AppRoutes.MAP) {
         composable(AppRoutes.MAP) {
@@ -167,6 +168,7 @@ fun GeoTreasureNavHost() {
             RecordsScreen(
                 viewModel = recordsViewModel,
                 accountId = accountContext.identity?.accountId.orEmpty(),
+                username = username,
                 onBack = navController::popBackStack,
                 onOpenMap = {
                     navController.navigate(AppRoutes.MAP) {

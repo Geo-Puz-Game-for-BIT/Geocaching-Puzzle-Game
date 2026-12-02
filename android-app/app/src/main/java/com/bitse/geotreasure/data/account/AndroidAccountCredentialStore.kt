@@ -38,6 +38,7 @@ class AndroidAccountCredentialStore(
             accountId = accountId,
             sessionId = sessionId,
             identityGeneration = prefs[IDENTITY_GENERATION] ?: 0,
+            username = prefs[USERNAME],
         )
     }
 
@@ -48,6 +49,7 @@ class AndroidAccountCredentialStore(
             prefs[ACCOUNT_ID] = value.accountId
             prefs[SESSION_ID] = value.sessionId
             prefs[IDENTITY_GENERATION] = value.identityGeneration
+            value.username?.let { prefs[USERNAME] = it } ?: prefs.remove(USERNAME)
         }
     }
 
@@ -60,6 +62,7 @@ class AndroidAccountCredentialStore(
         val ACCOUNT_ID = stringPreferencesKey("account_id")
         val SESSION_ID = stringPreferencesKey("session_id")
         val IDENTITY_GENERATION = longPreferencesKey("identity_generation")
+        val USERNAME = stringPreferencesKey("username")
     }
 }
 
