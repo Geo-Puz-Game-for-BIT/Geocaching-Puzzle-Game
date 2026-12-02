@@ -197,8 +197,6 @@ private fun drawFrog(scope: DrawScope, x: Float, y: Float, s: Float, squash: Flo
         // 粉色涟漪
         drawOval(Color(0xFFF0BEC8).copy(alpha = 0.5f),
             topLeft = Offset(x - 46f * u, y + 12f * u), size = Size(92f * u, 12f * u))
-        // 后脚（尾侧球与脚趾均去掉，仅留贴身小脚掌）
-        drawOval(G, topLeft = Offset(x + 23f * u, y + 12f * u), size = Size(13f * u, 5f * u))
         // 前腿 + 脚趾
         listOf(-14f, 6f).forEach { dx ->
             drawRect(GD, topLeft = Offset(x + (dx - 2f) * u, y - 4f * u), size = Size(6f * u, 18f * u))

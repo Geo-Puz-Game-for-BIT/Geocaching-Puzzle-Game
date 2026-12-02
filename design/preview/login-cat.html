@@ -74,9 +74,7 @@ function drawFrog(x, y, squash) {
   noFill(); stroke(245, 195, 205, 150); strokeWeight(1.5);
   ellipse(0, 17, 96, 11); ellipse(0, 17, 70, 7);
   noStroke();
-  // 后脚（尾侧球与脚趾均去掉，仅留贴身小脚掌）
-  stroke(LINE); strokeWeight(1.4); fill(G);
-  ellipse(30, 15, 14, 6);
+
   // 前腿 + 脚趾
   noStroke(); fill(GD);
   quad(-13,1, -8,1, -10,15, -15,15);
