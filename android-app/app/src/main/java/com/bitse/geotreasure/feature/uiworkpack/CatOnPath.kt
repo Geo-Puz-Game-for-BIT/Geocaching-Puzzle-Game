@@ -44,8 +44,8 @@ import kotlin.math.sin
 /**
  * 登录/注册页场景：设计资产 `design/preview/cat-scene.svg` 的 Compose 等价绘制。
  *
- * 纯 Compose Path 重现 SVG 矢量场景（左侧带枝条绿树、横向小路、地面花草、左右半透明
- * 残影与蓝色双向箭头），零新增依赖；主猫在小路上来回踱步，四肢交替摆动、尾巴摇摆、
+ * 纯 Compose Path 重现 SVG 矢量场景（左侧带枝条绿树、横向小路、地面花草），零新增依赖；
+ * 主猫在小路上来回踱步，四肢（加粗）交替摆动、尾巴摇摆、
  * 眼睛平时睁开且周期性眨眼。点击小猫弹出一次性气泡（三句随机）并播放慵懒「喵~」。
  * 只占标题上方独立区域，不与头方框重叠。
  */
@@ -120,12 +120,7 @@ fun CatOnPath(
             }, nearGrass)
 
             drawTree(this, s)
-            drawArrows(this, s)
             drawPlants(this, s)
-
-            // 左右残影猫（静态，与 SVG 一致）
-            drawCat(this, 280f * s, 300f * s, s, 0.5f, ghost = true, flip = false)
-            drawCat(this, 800f * s, 300f * s, s, 0.5f, ghost = true, flip = true)
 
             // 主猫阴影
             drawOval(
@@ -172,20 +167,6 @@ private fun drawTree(scope: DrawScope, s: Float) {
         drawCircle(Color(0xFFA3C469), 44f * s, Offset(126f * s, 180f * s))
         drawCircle(Color(0xFFA3C469), 63f * s, Offset(90f * s, 162f * s))
         drawCircle(Color(0xFFB4D17E).copy(alpha = 0.55f), 18f * s, Offset(74f * s, 146f * s))
-    }
-}
-
-/** 蓝色双向箭头。 */
-private fun drawArrows(scope: DrawScope, s: Float) {
-    scope.apply {
-        val arrow = Color(0xFF82BCE8)
-        val ay = 314f * s
-        listOf(372f to 202f to -1f, 706f to 876f to 1f).forEach { (pair, sign) ->
-            val (start, end) = pair
-            drawLine(arrow, Offset(start * s, ay), Offset(end * s, ay), strokeWidth = 11f * s)
-            drawLine(arrow, Offset(end * s, ay), Offset((end + 26f * sign) * s, ay - 18f * s), strokeWidth = 11f * s)
-            drawLine(arrow, Offset(end * s, ay), Offset((end + 26f * sign) * s, ay + 18f * s), strokeWidth = 11f * s)
-        }
     }
 }
 
@@ -259,25 +240,27 @@ private fun drawCat(
         }, lightBody)
         // 身体
         drawPath(Path().apply {
-            moveTo(X(428f), Y(300f))
-            cubicTo(X(434f), Y(276f), X(462f), Y(258f), X(504f), Y(254f))
-            cubicTo(X(550f), Y(250f), X(590f), Y(260f), X(610f), Y(278f))
-            cubicTo(X(620f), Y(287f), X(625f), Y(299f), X(620f), Y(313f))
-            cubicTo(X(614f), Y(328f), X(596f), Y(340f), X(562f), Y(344f))
-            cubicTo(X(522f), Y(349f), X(478f), Y(342f), X(452f), Y(330f))
-            cubicTo(X(438f), Y(323f), X(429f), Y(312f), X(428f), Y(300f)); close()
+            moveTo(X(434f), Y(300f))
+            cubicTo(X(440f), Y(278f), X(466f), Y(260f), X(504f), Y(256f))
+            cubicTo(X(548f), Y(252f), X(586f), Y(262f), X(606f), Y(279f))
+            cubicTo(X(615f), Y(288f), X(619f), Y(299f), X(614f), Y(312f))
+            cubicTo(X(608f), Y(326f), X(592f), Y(337f), X(560f), Y(341f))
+            cubicTo(X(522f), Y(346f), X(481f), Y(339f), X(456f), Y(328f))
+            cubicTo(X(442f), Y(322f), X(435f), Y(312f), X(434f), Y(300f)); close()
         }, body, style = Stroke(2.2f * s))
 
         // 四肢摆动
-        fun leg(ox: Float, oy: Float, deg: Float, color: Color) {
+        fun leg(ox: Float, oy: Float, deg: Float, color: Color, pawColor: Color) {
             rotate(deg, pivot = Offset(X(ox), Y(oy))) {
-                drawRect(color, topLeft = Offset(X(ox) - 3f * s, Y(oy)), size = Size(6f * s, 13f * s))
+                drawRect(color, topLeft = Offset(X(ox) - 6f * s, Y(oy)), size = Size(12f * s, 28f * s))
+                drawCircle(pawColor, radius = 3.6f * s, center = Offset(X(ox), Y(oy) + 28f * s))
             }
         }
-        leg(484f, 334f, legSwing, body)
-        leg(596f, 318f, -legSwing, body)
-        leg(474f, 338f, -legSwing, lightBody)
-        leg(586f, 320f, legSwing, lightBody)
+        val pawPink = if (ghost) body else Color(0xFFF1C6CF)
+        leg(480f, 330f, legSwing, body, pawPink)
+        leg(590f, 316f, -legSwing, body, pawPink)
+        leg(466f, 330f, -legSwing, lightBody, pawPink)
+        leg(582f, 318f, legSwing, lightBody, pawPink)
 
         // 头
         drawCircle(body, 30f * s, Offset(X(641f), Y(271f)), style = Stroke(2.2f * s))

@@ -13,7 +13,7 @@
       <feGaussianBlur stdDeviation="6"/>
     </filter>
 
-    <!-- 主猫形状（可复用做残影） -->
+    <!-- 主猫形状 -->
     <g id="catShape">
       <!-- 尾巴：先粗灰描边再白心，形成双线轮廓 -->
       <path d="M 452,308 C 430,296 410,272 404,246 C 400,228 408,216 419,216 C 430,216 434,227 430,240 C 424,262 440,282 462,292"
@@ -21,25 +21,25 @@
       <path d="M 452,308 C 430,296 410,272 404,246 C 400,228 408,216 419,216 C 430,216 434,227 430,240 C 424,262 440,282 462,292"
             fill="none" stroke="#FFFDF8" stroke-width="12.5" stroke-linecap="round"/>
       <!-- 远侧后腿（浅） -->
-      <path d="M 474,338 C 470,362 460,380 450,390 C 445,395 449,401 456,401 L 474,401 C 479,397 481,380 483,364 Z"
-            fill="#F1F0EA" stroke="#A9A9A1" stroke-width="1.6"/>
+      <path d="M 466,330 C 462,358 455,382 448,398 C 444,407 450,414 459,414 L 478,414 C 484,410 484,398 482,386 C 480,368 480,348 480,332 Z"
+            fill="#F1F0EA" stroke="#A9A9A1" stroke-width="1.8"/>
       <!-- 身体（背部略拱、腹部收，比扁椭圆更立体） -->
-      <path d="M 428,300 C 434,276 462,258 504,254 C 550,250 590,260 610,278 C 620,287 625,299 620,313 C 614,328 596,340 562,344 C 522,349 478,342 452,330 C 438,323 429,312 428,300 Z"
+      <path d="M 434,300 C 440,278 466,260 504,256 C 548,252 586,262 606,279 C 615,288 619,299 614,312 C 608,326 592,337 560,341 C 522,346 481,339 456,328 C 442,322 435,312 434,300 Z"
             fill="#FFFDF8" stroke="#8C8C84" stroke-width="2.2" stroke-linejoin="round"/>
       <!-- 腹部浅绒 -->
       <path d="M 470,338 C 495,350 540,351 570,341 C 560,352 530,357 500,354 Z" fill="#F6EFE9" opacity="0.75"/>
       <!-- 近侧后腿 -->
-      <path d="M 484,334 C 484,358 483,379 492,392 C 497,399 512,399 517,393 C 520,388 516,382 511,380 C 504,375 502,355 502,340 Z"
-            fill="#FFFDF8" stroke="#8C8C84" stroke-width="2.1" stroke-linejoin="round"/>
+      <path d="M 480,330 C 478,360 480,390 490,406 C 496,415 512,415 519,409 C 524,403 520,397 514,395 C 506,391 504,366 504,338 Z"
+            fill="#FFFDF8" stroke="#8C8C84" stroke-width="2.3" stroke-linejoin="round"/>
       <!-- 近侧前腿（迈出） -->
-      <path d="M 596,318 C 606,344 622,369 642,384 C 648,389 658,391 665,389 C 671,387 671,381 666,378 C 653,369 638,349 627,329 Z"
-            fill="#FFFDF8" stroke="#8C8C84" stroke-width="2.1" stroke-linejoin="round"/>
+      <path d="M 590,316 C 600,348 618,378 640,396 C 648,403 661,404 668,399 C 674,394 672,386 665,383 C 650,375 634,352 622,326 Z"
+            fill="#FFFDF8" stroke="#8C8C84" stroke-width="2.3" stroke-linejoin="round"/>
       <!-- 远侧前腿（浅） -->
-      <path d="M 586,320 C 592,342 602,360 612,372 C 616,377 624,378 628,375 C 631,372 628,368 624,365 C 616,356 610,340 606,326 Z"
-            fill="#F1F0EA" stroke="#A9A9A1" stroke-width="1.6"/>
+      <path d="M 582,318 C 590,346 602,368 616,384 C 622,391 632,391 637,386 C 641,381 637,376 632,373 C 622,365 614,344 608,324 Z"
+            fill="#F1F0EA" stroke="#A9A9A1" stroke-width="1.8"/>
       <!-- 爪垫 -->
-      <circle cx="454" cy="397" r="2.6" fill="#F1C6CF"/><circle cx="504" cy="396" r="2.6" fill="#F1C6CF"/>
-      <circle cx="657" cy="386" r="2.6" fill="#F1C6CF"/><circle cx="622" cy="373" r="2" fill="#EBD9DE"/>
+      <circle cx="452" cy="410" r="3.6" fill="#F1C6CF"/><circle cx="504" cy="411" r="3.6" fill="#F1C6CF"/>
+      <circle cx="660" cy="396" r="3.6" fill="#F1C6CF"/><circle cx="632" cy="384" r="3" fill="#EBD9DE"/>
       <!-- 头 -->
       <ellipse cx="641" cy="271" rx="34" ry="30" fill="#FFFDF8" stroke="#8C8C84" stroke-width="2.2"/>
       <!-- 耳朵（外白内粉） -->
@@ -103,18 +103,6 @@
     <ellipse cx="126" cy="180" rx="44" ry="39" fill="#A3C469"/>
     <ellipse cx="90" cy="162" rx="63" ry="49" fill="#A3C469"/>
     <ellipse cx="74" cy="146" rx="18" ry="13" fill="#B4D17E" opacity="0.55"/>
-  </g>
-
-  <!-- 双向箭头（表示来回踱步） -->
-  <g stroke="#82BCE8" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.95">
-    <path d="M 372,314 L 202,314 M 202,314 L 228,296 M 202,314 L 228,332"/>
-    <path d="M 706,314 L 876,314 M 876,314 L 850,296 M 876,314 L 850,332"/>
-  </g>
-
-  <!-- 左右残影猫（半透明，箭头后方） -->
-  <g opacity="0.26">
-    <use xlink:href="#catShape" transform="translate(-250,4) scale(0.92)"/>
-    <use xlink:href="#catShape" transform="translate(1350,4) scale(-0.92,0.92)"/>
   </g>
 
   <!-- 主猫地面阴影 -->
