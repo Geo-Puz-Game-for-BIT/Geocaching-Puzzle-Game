@@ -3,6 +3,8 @@ package com.bitse.geotreasure.navigation
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -31,6 +33,8 @@ fun GeoTreasureNavHost() {
     val navController = rememberNavController()
     val application = LocalContext.current.applicationContext as GeoTreasureApplication
     val container = application.container
+    // 真实账号态（D 的 AccountSession）：我的页面账号名随登录/换号刷新
+    val accountContext by container.accountSession.context.collectAsState()
 
     NavHost(navController = navController, startDestination = AppRoutes.MAP) {
         composable(AppRoutes.MAP) {
@@ -162,6 +166,7 @@ fun GeoTreasureNavHost() {
             )
             RecordsScreen(
                 viewModel = recordsViewModel,
+                accountId = accountContext.identity?.accountId.orEmpty(),
                 onBack = navController::popBackStack,
                 onOpenMap = {
                     navController.navigate(AppRoutes.MAP) {

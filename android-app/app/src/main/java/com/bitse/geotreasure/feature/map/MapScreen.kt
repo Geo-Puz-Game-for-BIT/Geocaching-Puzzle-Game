@@ -121,6 +121,9 @@ import com.bitse.geotreasure.core.map.CampusTransitReviewLoader
 import com.bitse.geotreasure.core.map.CampusMapViewMode
 import kotlinx.coroutines.delay
 
+// 开发者调试入口：隐藏（A3 要求限定 debug 构建；代码保留，改 true 即恢复）。
+private const val SHOW_DEV_DEBUG_ENTRY = false
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MapScreen(
@@ -136,6 +139,8 @@ fun MapScreen(
     val activity = context.findActivity()
     val lifecycleOwner = LocalLifecycleOwner.current
     var focusRequest by remember { mutableStateOf<MapFocusRequest?>(null) }
+    // 传送门：本次会话内已提示过的校区（不覆盖三视野，仅全局视野下自动提示一次）
+    var portalPromptedZones by remember { mutableStateOf<Set<com.bitse.geotreasure.core.model.CampusZone>>(emptySet()) }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
@@ -384,7 +389,39 @@ fun MapScreen(
                     modifier = Modifier.clip(RoundedCornerShape(12.dp)),
                 )
             }
-            if (uiState.debugEnabled) {
+            // 传送门（新增自动化功能，不覆盖三视野）：全局视野下到达某校区范围时提示一次，
+            // 用户可选「传送」进入该校区寻宝（走 B 的 selectView 相机策略）或「暂不」。
+            val portalZone = experienceState.cameraZone?.takeIf { zone ->
+                experienceState.viewMode == CampusMapViewMode.OVERVIEW &&
+                    experienceState.previewZone == null &&
+                    zone !in portalPromptedZones
+            }
+            if (portalZone != null) {
+                val zoneLabel = when (portalZone) {
+                    com.bitse.geotreasure.core.model.CampusZone.NORTH -> "北校区"
+                    com.bitse.geotreasure.core.model.CampusZone.EAST -> "东校区"
+                    com.bitse.geotreasure.core.model.CampusZone.SOUTH -> "南校区"
+                }
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = PrimaryContainer,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("可传送至${zoneLabel}进行寻宝", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = {
+                                portalPromptedZones = portalPromptedZones + portalZone
+                                mapExperience.selectView(MapViewMode.CAMPUS, portalZone)
+                            }) { Text("传送") }
+                            OutlinedButton(onClick = {
+                                portalPromptedZones = portalPromptedZones + portalZone
+                            }) { Text("暂不") }
+                        }
+                    }
+                }
+            }
+            if (SHOW_DEV_DEBUG_ENTRY && uiState.debugEnabled) {
                 OutlinedButton(onClick = { viewModel.onAction(MapAction.ToggleDebugPanel) }) {
                     Text(if (uiState.debugPanelExpanded) "关闭开发者调试" else "开发者调试")
                 }

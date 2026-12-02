@@ -168,6 +168,8 @@ class RecordsViewModel(progressStore: ExplorationProgressStore) : ViewModel() {
 @Composable
 fun RecordsScreen(
     viewModel: RecordsViewModel,
+    /** 登录账号 id（来自 AccountSession 权威账号态）；空表示未登录，不得显示私人占位姓名。 */
+    accountId: String = "",
     onBack: () -> Unit,
     onOpenMap: () -> Unit,
     onOpenPuzzle: () -> Unit,
@@ -178,10 +180,10 @@ fun RecordsScreen(
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color(0xFFF8F7F2),
         topBar = {
-            // P06 原型头栏：我的记录 18 Bold + 「向川 · 已收 X/12 块碎片 · 照片 N 张」11.5
+            // P06 原型头栏：我的记录 18 Bold + 「<登录账号> · 已收 X/12 块碎片 · 照片 N 张」11.5
             com.bitse.geotreasure.core.ui.components.PageHeader(
                 title = "我的记录",
-                subtitle = "向川 · 已收 ${state.shards}/12 块碎片 · 照片 ${state.photos.size} 张",
+                subtitle = "${accountId.ifBlank { "未登录" }} · 已收 ${state.shards}/12 块碎片 · 照片 ${state.photos.size} 张",
                 onBack = onBack,
             )
         },
@@ -205,7 +207,7 @@ fun RecordsScreen(
             contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item { AccountCard() }
+            item { AccountCard(accountId = accountId) }
             item {
                 StatRow(
                     shards = state.shards,
@@ -248,7 +250,7 @@ fun RecordsScreen(
 }
 
 @Composable
-private fun AccountCard() {
+private fun AccountCard(accountId: String) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = Radius.cardLarge,
@@ -267,12 +269,18 @@ private fun AccountCard() {
                     .background(Primary),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("向", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(
+                    accountId.takeIf { it.isNotBlank() }?.first()?.uppercaseChar()?.toString() ?: "?",
+                    color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp,
+                )
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("向川", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text("学号 112023**** · 良乡校区", style = MaterialTheme.typography.bodySmall, color = OnSurfaceVariant)
+                Text(
+                    accountId.ifBlank { "未登录" },
+                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                )
+                Text("登录后显示账号资料", style = MaterialTheme.typography.bodySmall, color = OnSurfaceVariant)
             }
             IconButton(onClick = { /* 账号设置（原型为 toast 示意） */ }) {
                 Icon(Icons.Outlined.Info, contentDescription = "账号信息", tint = OnSurfaceVariant)
