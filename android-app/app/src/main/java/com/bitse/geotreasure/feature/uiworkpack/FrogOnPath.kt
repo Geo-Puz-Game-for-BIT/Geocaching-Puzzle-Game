@@ -67,7 +67,7 @@ fun FrogOnPath(
 
     LaunchedEffect(bubble) {
         if (bubble != null) {
-            kotlinx.coroutines.delay(1600)
+            kotlinx.coroutines.delay(2000)
             bubble = null
         }
     }

@@ -185,8 +185,8 @@ document.getElementById('stage').addEventListener('click', function(e) {
   b.style.display = 'block';
   b.style.left = Math.max(8, Math.min(r.width-100, mx - 30)) + 'px';
   b.style.top  = Math.max(4, my - 46) + 'px';
-  clearTimeout(bubbleUntil);
-  bubbleUntil = setTimeout(() => { b.style.display = 'none'; }, 1600);
+  // 停留 2 秒：用 millis 时间戳（不要用 setTimeout 的 timer ID，会与下方 millis 比较冲突导致闪烁）
+  bubbleUntil = millis() + 2000;
   ribbit();
 });
 
