@@ -30,6 +30,7 @@ data class MapUiState(
     val usingDemoMap: Boolean = true,
     val usingDemoLandmarks: Boolean = true,
     val message: String? = null,
+    val landmarkMessage: String? = null,
     val exploredCenters: List<GeoPoint> = emptyList(),
     val locationSignalActive: Boolean = false,
     val completedLandmarkIds: Set<String> = emptySet(),

@@ -3,6 +3,8 @@ package com.bitse.geotreasure.feature.map
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.bitse.geotreasure.core.account.AccountSession
+import kotlinx.coroutines.flow.collectLatest
 import com.bitse.geotreasure.app.ExplorationProgressStore
 import com.bitse.geotreasure.core.common.AppResult
 import com.bitse.geotreasure.core.location.LocationPrivacyManager
@@ -34,6 +36,7 @@ class MapViewModel(
     hasAmapKey: Boolean,
     hasCloudApi: Boolean,
     debugEnabled: Boolean,
+    private val accountSession: AccountSession? = null,
 ) : ViewModel() {
     private val mutableUiState = MutableStateFlow(
         MapUiState(
@@ -50,9 +53,28 @@ class MapViewModel(
 
     private var locationJob: Job? = null
     private var locationWatchdogJob: Job? = null
+    private val accountCatalog = if(hasCloudApi && accountSession!=null)AccountBoundLandmarks(landmarkRepository)else null
 
     init {
-        loadLandmarks()
+        if(accountCatalog==null)loadLandmarks() else {
+            viewModelScope.launch {
+                accountCatalog.state.collect { catalog ->
+                    mutableUiState.update { it.copy(landmarks=catalog.landmarks,isLoading=catalog.loading,landmarkMessage=catalog.message)
+                        .withDiscoveredLandmarks().withUpdatedDistance() }
+                }
+            }
+            viewModelScope.launch {
+                var previous=com.bitse.geotreasure.core.account.AccountContext.SIGNED_OUT
+                accountSession!!.context.collectLatest { context ->
+                    if(previous.identity!=context.identity || context.isBlocked || context.identity==null)mutableUiState.update {
+                        it.copy(landmarks=emptyList(),selectedLandmarkId=null,revealedLandmarkIds=emptySet(),exploredCenters=emptyList(),
+                            debugAreaOverrides=emptyMap(),debugPointOverrides=emptyMap(),debugMoveSelected=false)
+                    }
+                    previous=context
+                    accountCatalog.useAccount(context)
+                }
+            }
+        }
         viewModelScope.launch {
             explorationProgressStore.completedLandmarkIds.collect { completedIds ->
                 mutableUiState.update { it.copy(completedLandmarkIds = completedIds).withUpdatedDistance() }
@@ -143,7 +165,8 @@ class MapViewModel(
 
     private fun loadLandmarks() {
         viewModelScope.launch {
-            mutableUiState.update { it.copy(isLoading = true, message = null) }
+            if(accountCatalog!=null){accountCatalog.reload();return@launch}
+            mutableUiState.update { it.copy(isLoading = true, landmarkMessage = null) }
             when (val result = landmarkRepository.listLandmarks(center = null, radiusMeters = null)) {
                 is AppResult.Success -> mutableUiState.update { state ->
                     state.copy(
@@ -153,7 +176,7 @@ class MapViewModel(
                 }
 
                 is AppResult.Failure -> mutableUiState.update {
-                    it.copy(isLoading = false, message = result.error.message)
+                    it.copy(isLoading = false, landmarkMessage = result.error.message)
                 }
             }
         }
@@ -281,6 +304,7 @@ class MapViewModel(
             hasAmapKey: Boolean,
             hasCloudApi: Boolean,
             debugEnabled: Boolean,
+            accountSession: AccountSession? = null,
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T = MapViewModel(
@@ -291,6 +315,7 @@ class MapViewModel(
                 hasAmapKey = hasAmapKey,
                 hasCloudApi = hasCloudApi,
                 debugEnabled = debugEnabled,
+                accountSession = accountSession,
             ) as T
         }
     }

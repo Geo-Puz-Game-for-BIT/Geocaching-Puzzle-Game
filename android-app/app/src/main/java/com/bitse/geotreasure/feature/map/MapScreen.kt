@@ -392,7 +392,15 @@ fun MapScreen(
                     modifier = Modifier.clip(RoundedCornerShape(12.dp)),
                 )
             }
-            if (uiState.debugPanelExpanded) {
+            uiState.landmarkMessage?.let { message ->
+                BannerBar(text=message,tone=BannerTone.Warn,actionLabel="重试地标",
+                    onAction={viewModel.onAction(MapAction.Retry)},modifier=Modifier.clip(RoundedCornerShape(12.dp)))
+            }
+            if (uiState.debugEnabled && uiState.debugPanelExpanded) {
+                androidx.compose.ui.window.Dialog(onDismissRequest={viewModel.onAction(MapAction.ToggleDebugPanel)}) {
+                Surface(shape=RoundedCornerShape(16.dp),color=MaterialTheme.colorScheme.surface) {
+                Column(Modifier.fillMaxWidth().heightIn(max=640.dp).verticalScroll(rememberScrollState()).padding(12.dp)) {
+                OutlinedButton(onClick={viewModel.onAction(MapAction.ToggleDebugPanel)}) {Text("关闭调试")}
                     if (onOpenWorkpack != null) {
                         OutlinedButton(onClick = onOpenWorkpack) {
                             Text("A 工作包演示（三视野/门/账号/生命周期）")
@@ -433,6 +441,9 @@ fun MapScreen(
                                 ?.setPrimaryClip(ClipData.newPlainText("地标坐标", row))
                         },
                     )
+                }
+                }
+                }
                 }
         }
 
@@ -530,6 +541,11 @@ private fun DeveloperMapDebugPanel(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text("地图调试", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            Text("已加载 ${state.landmarks.size} 个地标 · 可见 ${state.visibleLandmarkIds.size} 个",style=MaterialTheme.typography.bodySmall)
+            if(state.landmarks.isEmpty()) {
+                Text(state.landmarkMessage ?: "地标尚未加载，调试开关不会伪造服务端地标")
+                OutlinedButton(onClick={onAction(MapAction.Retry)}){Text("重新加载地标")}
+            }
             Box {
                 OutlinedButton(onClick = { landmarkMenuExpanded = true }) {
                     Text(state.selectedLandmark?.name ?: "选择调试地标")
@@ -541,6 +557,7 @@ private fun DeveloperMapDebugPanel(
                             onClick = {
                                 landmarkMenuExpanded = false
                                 if (state.selectedLandmarkId != landmark.id) onAction(MapAction.SelectLandmark(landmark.id))
+                                onAction(MapAction.ToggleDebugPanel)
                             },
                         )
                     }

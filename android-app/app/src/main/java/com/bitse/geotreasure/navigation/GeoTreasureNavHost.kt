@@ -52,6 +52,7 @@ fun GeoTreasureNavHost() {
                     hasAmapKey = BuildConfig.HAS_AMAP_KEY,
                     hasCloudApi = BuildConfig.HAS_CLOUD_API,
                     debugEnabled = BuildConfig.DEBUG,
+                    accountSession = container.accountSession,
                 ),
             )
             MapScreen(
