@@ -183,8 +183,9 @@ document.getElementById('stage').addEventListener('click', function(e) {
   const b = document.getElementById('bubble');
   b.textContent = WORDS[Math.floor(Math.random()*WORDS.length)];
   b.style.display = 'block';
-  b.style.left = Math.max(8, Math.min(r.width-100, mx - 30)) + 'px';
-  b.style.top  = Math.max(4, my - 46) + 'px';
+  // 气泡固定在画布顶部、青蛙正上方，不遮挡蛙身
+  b.style.left = Math.max(8, Math.min(r.width-100, FROG_X - 45)) + 'px';
+  b.style.top  = '6px';
   // 停留 2 秒：用 millis 时间戳（不要用 setTimeout 的 timer ID，会与下方 millis 比较冲突导致闪烁）
   bubbleUntil = millis() + 2000;
   ribbit();

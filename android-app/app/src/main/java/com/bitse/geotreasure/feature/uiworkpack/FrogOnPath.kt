@@ -130,7 +130,7 @@ fun FrogOnPath(
                 val style = TextStyle(fontSize = 13.sp, color = OnPrimaryContainer, fontWeight = FontWeight.Medium)
                 val measured = textMeasurer.measure(msg, style)
                 val bx = frogX - measured.size.width / 2f
-                val by = frogY - 70f * s
+                val by = 6.dp.toPx()   // 固定在画布顶部（青蛙正上方），不遮挡蛙身
                 drawRoundRect(
                     Color.White,
                     topLeft = Offset(bx - 8.dp.toPx(), by - 6.dp.toPx()),
