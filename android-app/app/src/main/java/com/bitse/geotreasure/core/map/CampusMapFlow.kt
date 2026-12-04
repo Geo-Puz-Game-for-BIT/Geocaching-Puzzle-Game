@@ -57,6 +57,7 @@ data class CampusMapLayout(
     val overviewAssetKey: String,
     val rooms: List<CampusMapRoom>,
     val doors: List<CampusMapDoor>,
+    val passages: List<CampusPassage> = emptyList(),
 ) {
     init {
         validateOutline(schoolOutline)
@@ -65,6 +66,7 @@ data class CampusMapLayout(
         require(rooms.size == CampusZone.entries.size)
         require((rooms.map { it.vectorAssetKey } + overviewAssetKey).toSet().size == rooms.size + 1)
         require(doors.map { it.id }.toSet().size == doors.size)
+        require(passages.map { it.id }.toSet().size == passages.size)
     }
 
     fun roomAt(point: GeoPoint): CampusZone? = rooms.firstOrNull { contains(it.outline, point) }?.zone
@@ -85,12 +87,15 @@ data class CampusMapState(
     val candidateFixes: Int = 0,
     val candidateFixAt: Instant? = null,
     val warning: CampusBoundaryWarning? = null,
+    val journey: CampusPassageJourney? = null,
 )
 
 data class CampusDoorTransition(
     val doorId: String,
     val from: CampusZone,
     val to: CampusZone,
+    val exitDoorId: String = doorId,
+    val passageId: String? = null,
 )
 
 data class CampusMapUpdate(
@@ -234,7 +239,7 @@ object CampusMapFlow {
 private fun GeoPoint.isValid(): Boolean = latitude.isFinite() && longitude.isFinite() &&
     latitude in -90.0..90.0 && longitude in -180.0..180.0
 
-private fun validateOutline(outline: List<GeoPoint>) {
+internal fun validateOutline(outline: List<GeoPoint>) {
     require(outline.size >= 3 && outline.all { it.isValid() })
     val origin = outline.first()
     val offsets = outline.map { localOffsetMeters(origin, it) }
@@ -246,7 +251,7 @@ private fun validateOutline(outline: List<GeoPoint>) {
     require(abs(twiceArea) > 0.2) { "Campus map outline must enclose an area" }
 }
 
-private fun contains(outline: List<GeoPoint>, point: GeoPoint): Boolean {
+internal fun contains(outline: List<GeoPoint>, point: GeoPoint): Boolean {
     if (!point.isValid()) return false
     if (distanceToEdge(outline, point) <= 0.5) return true
     val origin = outline.first()
@@ -266,7 +271,7 @@ private fun contains(outline: List<GeoPoint>, point: GeoPoint): Boolean {
     return inside
 }
 
-private fun distanceToEdge(outline: List<GeoPoint>, point: GeoPoint): Double {
+internal fun distanceToEdge(outline: List<GeoPoint>, point: GeoPoint): Double {
     val origin = outline.first()
     val vertices = outline.map { localOffsetMeters(origin, it) }
     val target = localOffsetMeters(origin, point)

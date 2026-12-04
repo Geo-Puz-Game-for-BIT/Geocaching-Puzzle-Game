@@ -1,0 +1,49 @@
+{
+  "version": "campus-artwork-v12",
+  "source": "三校区地图-修订评审包-2026-11-23 (E 按统一地面尺度重画, 评审版)",
+  "rectification": "2.5D(x=E*1.5,y=N*1.125) -> north-up 1.5px/m; 恒等地面尺度(无 x*1.16/y*1.60 补偿)",
+  "maps": [
+    {
+      "campusId": "north",
+      "assetPath": "campus_maps/north.png",
+      "version": "campus-artwork-v12",
+      "sha256": "f0fdd3c49b25738f65824652efceb1ff9be44b90b7e4af37a411bf273ebab019",
+      "widthPx": 779,
+      "heightPx": 1381,
+      "coordinateSystem": "GCJ-02",
+      "south": 39.730987159,
+      "west": 116.166770062,
+      "north": 39.739268675,
+      "east": 116.172811045,
+      "calibrationFile": "docs/design/P01底图嵌入配准记录-2026-11-17.md"
+    },
+    {
+      "campusId": "east",
+      "assetPath": "campus_maps/east.png",
+      "version": "campus-artwork-v12",
+      "sha256": "a01e65dd0e17939d887cc803fb59da713aa1dd47169f3adfda54326a29690735",
+      "widthPx": 748,
+      "heightPx": 960,
+      "coordinateSystem": "GCJ-02",
+      "south": 39.731187734,
+      "west": 116.172471906,
+      "north": 39.736939853,
+      "east": 116.178271993,
+      "calibrationFile": "docs/design/P01底图嵌入配准记录-2026-11-17.md"
+    },
+    {
+      "campusId": "south",
+      "assetPath": "campus_maps/south.png",
+      "version": "campus-artwork-v12",
+      "sha256": "f43bd78b44a675e52a049c0237b951e8566b2cb12af048e3b81590ed66ff4877",
+      "widthPx": 781,
+      "heightPx": 928,
+      "coordinateSystem": "GCJ-02",
+      "south": 39.725503761,
+      "west": 116.166774459,
+      "north": 39.731067643,
+      "east": 116.172832452,
+      "calibrationFile": "docs/design/P01底图嵌入配准记录-2026-11-17.md"
+    }
+  ]
+}

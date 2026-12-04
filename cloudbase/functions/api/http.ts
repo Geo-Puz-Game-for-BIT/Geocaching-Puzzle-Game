@@ -46,6 +46,14 @@ export function sendError(response: ServerResponse, requestId: string, error: Ap
   });
 }
 
+export function sendNoContent(response: ServerResponse, requestId: string): void {
+  response.writeHead(204, {
+    "Cache-Control": "no-store",
+    "X-Request-Id": requestId,
+  });
+  response.end();
+}
+
 export function toApiError(error: unknown, requestId: string): ApiFailureResponse {
   if (error instanceof ApiError) {
     return {

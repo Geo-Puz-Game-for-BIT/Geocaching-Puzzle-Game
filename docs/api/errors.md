@@ -18,11 +18,19 @@
 |---|---|---|
 | 400 | `INVALID_REQUEST` | 请求体、参数或幂等头格式错误 |
 | 400 | `LOCATION_REQUIRED` | 未提供位置 |
-| 401 | `AUTH_REQUIRED` | 缺少或使用了无效 Bearer Token |
+| 400 | `USERNAME_INVALID` | 注册用户名不符合冻结规则 |
+| 400 | `PASSWORD_INVALID` | 注册密码长度不符合 8 至 64 字符 |
+| 401 | `AUTH_REQUIRED` | 缺少 Bearer Token |
+| 401 | `AUTH_INVALID_CREDENTIALS` | 用户名或密码错误；不得泄露用户名是否存在 |
+| 401 | `AUTH_SESSION_INVALID` | Token 不存在或格式无效 |
+| 401 | `AUTH_SESSION_REPLACED` | 会话已被新登录替换 |
+| 401 | `AUTH_SESSION_LOGGED_OUT` | 会话已经主动退出 |
+| 401 | `AUTH_DEMO_DISABLED` | ACCOUNT 模式收到旧演示 Token |
 | 404 | `LANDMARK_NOT_FOUND` | 地标不存在 |
 | 404 | `PUZZLE_NOT_FOUND` | 拼图不存在 |
 | 404 | `CHECKIN_NOT_FOUND` | 当前用户的该 attempt 没有成功打卡记录；只有这个错误码表示“明确无记录” |
 | 404 | `PHOTO_NOT_FOUND` | 照片不存在或不属于当前用户 |
+| 409 | `USERNAME_TAKEN` | 归一化后的用户名已注册 |
 | 409 | `CHALLENGE_EXPIRED` | challenge 已过期或已使用 |
 | 409 | `ATTEMPT_SEALED` | 超时孤儿 attempt 已封存，迟到请求不得再创建打卡 |
 | 409 | `IDEMPOTENCY_CONFLICT` | 同一幂等键对应不同请求 |
@@ -33,10 +41,19 @@
 | 422 | `OUT_OF_RANGE` | 位置超出地标的圆形或多边形打卡区域 |
 | 422 | `PHOTO_REQUIRED` | 照片缺失或不属于当前用户 |
 | 422 | `PHOTO_INVALID` | MIME、大小或 JPEG 内容不合法 |
+| 429 | `AUTH_RATE_LIMITED` | 登录或注册尝试次数超过限流阈值 |
 | 503 | `AUDIT_WRITE_FAILED` | 打卡和奖励已持久化，但审计暂未写入；使用原幂等键重试 |
 | 500 | `INTERNAL_ERROR` | 未分类服务端错误，可重试 |
 
 客户端根据 HTTP 状态和 `error.code` 决定重试或恢复流程。`message` 只用于说明，不能作为业务判断依据。日志使用 `requestId` 串联，不记录 Token、数据库密码和完整定位轨迹。
+
+## 账号与进度恢复
+
+- 网络不可用、超时、5xx 和未知异常只进入暂时离线或可重试状态，不得直接撤销本地会话。
+- 只有服务端明确返回 `AUTH_SESSION_INVALID`、`AUTH_SESSION_REPLACED`、`AUTH_SESSION_LOGGED_OUT` 或 `AUTH_DEMO_DISABLED` 时，才停止受保护请求。
+- `GET /progress` 的失败页和 `GET /puzzles/{puzzleId}` 的详情失败都必须可重试，不能渲染为零进度或空拼图。
+- 拼图摘要与详情暂时不一致时，以服务端详情为准；客户端不得根据摘要自行发放碎片。
+- 同一客户端世代收到多个 `401` 时，只触发一次全局会话状态转换和一次用户提示。
 
 重复打卡使用成功响应 `data.status` 表达，不再定义 `CHECKIN_ALREADY_COMPLETED` 错误码：
 

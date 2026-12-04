@@ -1,0 +1,335 @@
+{
+  "sourceSha256": "5eb6bf97b03bce0a8e0fecafc2ecebbcb6b6a79ba3b079a67e1b0d5e7ec7e80b",
+  "regions": [
+    {
+      "id": "reg_north_side",
+      "selfCrossingEdges": [],
+      "areaMeters2": 382808.08,
+      "outsideTaskVertexIndices": []
+    },
+    {
+      "id": "reg_east_side",
+      "selfCrossingEdges": [],
+      "areaMeters2": 225914.34,
+      "outsideTaskVertexIndices": []
+    },
+    {
+      "id": "reg_south_side",
+      "selfCrossingEdges": [],
+      "areaMeters2": 250398.84,
+      "outsideTaskVertexIndices": []
+    },
+    {
+      "id": "reg_whole_campus",
+      "selfCrossingEdges": [],
+      "areaMeters2": 952281.67,
+      "outsideTaskVertexIndices": []
+    },
+    {
+      "id": "inpath_northeast_N",
+      "selfCrossingEdges": [],
+      "areaMeters2": 7144.59,
+      "outsideTaskVertexIndices": []
+    },
+    {
+      "id": "inpath_northeast_S",
+      "selfCrossingEdges": [],
+      "areaMeters2": 5164.5,
+      "outsideTaskVertexIndices": []
+    },
+    {
+      "id": "door_east",
+      "selfCrossingEdges": [],
+      "areaMeters2": 330.34,
+      "outsideTaskVertexIndices": []
+    },
+    {
+      "id": "outpath_east",
+      "selfCrossingEdges": [],
+      "areaMeters2": 17678.11,
+      "outsideTaskVertexIndices": []
+    }
+  ],
+  "doors": [
+    {
+      "id": "door_north_south",
+      "selfCrossingEdges": [
+        [],
+        [],
+        []
+      ],
+      "sideCampusGapsMeters": [
+        0,
+        0
+      ],
+      "sideCorridorGapsMeters": [
+        0.69,
+        0
+      ],
+      "sideOutsideCampusVertexIndices": [
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "sideOutsideCorridorVertexIndices": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          0,
+          1,
+          3
+        ]
+      ],
+      "roadGapsMeters": {
+        "inpath_northeast_N": 372.36,
+        "inpath_northeast_S": 203.22,
+        "outpath_east": 1.16
+      }
+    },
+    {
+      "id": "flyover_north_south",
+      "selfCrossingEdges": [
+        [],
+        [],
+        []
+      ],
+      "sideCampusGapsMeters": [
+        0,
+        0
+      ],
+      "sideCorridorGapsMeters": [
+        0.47,
+        0.45
+      ],
+      "sideOutsideCampusVertexIndices": [
+        [
+          0,
+          3
+        ],
+        [
+          2
+        ]
+      ],
+      "sideOutsideCorridorVertexIndices": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          0,
+          1,
+          2,
+          3
+        ]
+      ],
+      "roadGapsMeters": {
+        "inpath_northeast_N": 421.24,
+        "inpath_northeast_S": 287.16,
+        "outpath_east": 93.34
+      }
+    },
+    {
+      "id": "door_north_east_1",
+      "selfCrossingEdges": [
+        [],
+        [],
+        []
+      ],
+      "sideCampusGapsMeters": [
+        0,
+        0
+      ],
+      "sideCorridorGapsMeters": [
+        0,
+        0
+      ],
+      "sideOutsideCampusVertexIndices": [
+        [
+          2,
+          3
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "sideOutsideCorridorVertexIndices": [
+        [
+          0,
+          1
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "roadGapsMeters": {
+        "inpath_northeast_N": 0.75,
+        "inpath_northeast_S": 1.07,
+        "outpath_east": 291.49
+      }
+    },
+    {
+      "id": "door_north_east_2",
+      "selfCrossingEdges": [
+        [],
+        [],
+        []
+      ],
+      "sideCampusGapsMeters": [
+        0,
+        0
+      ],
+      "sideCorridorGapsMeters": [
+        0.87,
+        0.76
+      ],
+      "sideOutsideCampusVertexIndices": [
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          1,
+          2
+        ]
+      ],
+      "sideOutsideCorridorVertexIndices": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          0,
+          1,
+          2,
+          3
+        ]
+      ],
+      "roadGapsMeters": {
+        "inpath_northeast_N": 0.98,
+        "inpath_northeast_S": 296.77,
+        "outpath_east": 586.04
+      }
+    },
+    {
+      "id": "door_north_east_3",
+      "selfCrossingEdges": [
+        [],
+        [],
+        []
+      ],
+      "sideCampusGapsMeters": [
+        0,
+        0
+      ],
+      "sideCorridorGapsMeters": [
+        0.69,
+        0
+      ],
+      "sideOutsideCampusVertexIndices": [
+        [
+          2,
+          3
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "sideOutsideCorridorVertexIndices": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "roadGapsMeters": {
+        "inpath_northeast_N": 234.73,
+        "inpath_northeast_S": 0.2,
+        "outpath_east": 53.42
+      }
+    }
+  ],
+  "networkDistances": [
+    {
+      "from": "inpath_northeast_N",
+      "to": "inpath_northeast_N",
+      "gapMeters": 0
+    },
+    {
+      "from": "inpath_northeast_N",
+      "to": "inpath_northeast_S",
+      "gapMeters": 33.24
+    },
+    {
+      "from": "inpath_northeast_N",
+      "to": "door_east",
+      "gapMeters": 336.25
+    },
+    {
+      "from": "inpath_northeast_N",
+      "to": "outpath_east",
+      "gapMeters": 323.69
+    },
+    {
+      "from": "inpath_northeast_S",
+      "to": "inpath_northeast_N",
+      "gapMeters": 33.24
+    },
+    {
+      "from": "inpath_northeast_S",
+      "to": "inpath_northeast_S",
+      "gapMeters": 0
+    },
+    {
+      "from": "inpath_northeast_S",
+      "to": "door_east",
+      "gapMeters": 184.62
+    },
+    {
+      "from": "inpath_northeast_S",
+      "to": "outpath_east",
+      "gapMeters": 89.17
+    },
+    {
+      "from": "outpath_east",
+      "to": "inpath_northeast_N",
+      "gapMeters": 323.69
+    },
+    {
+      "from": "outpath_east",
+      "to": "inpath_northeast_S",
+      "gapMeters": 89.17
+    },
+    {
+      "from": "outpath_east",
+      "to": "door_east",
+      "gapMeters": 0
+    },
+    {
+      "from": "outpath_east",
+      "to": "outpath_east",
+      "gapMeters": 0
+    }
+  ]
+}

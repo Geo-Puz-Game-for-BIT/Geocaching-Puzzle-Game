@@ -1,0 +1,33 @@
+meta {
+  name: Register account
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{API_BASE_URL}}/auth/register
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "username": "{{TEST_ACCOUNT_USERNAME}}",
+    "password": "{{TEST_ACCOUNT_PASSWORD}}"
+  }
+}
+
+tests {
+  test("Registration issues a session", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().data.token).to.be.a("string").and.have.length.above(31);
+    expect(res.getBody().data.session.id).to.match(/^ses_/);
+    expect(res.getBody().data.user.username).to.equal(bru.getEnvVar("TEST_ACCOUNT_USERNAME"));
+    bru.setVar("ACCOUNT_TOKEN", res.getBody().data.token);
+  });
+}
