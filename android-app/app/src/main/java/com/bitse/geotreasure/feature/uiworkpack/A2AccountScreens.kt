@@ -136,9 +136,10 @@ fun LoginRegisterWorkpackScreen(
             OutlinedTextField(
                 value = username,
                 onValueChange = { username = it; localError = null },
-                label = { Text("学号 / 用户名") },
+                label = { Text("用户名") },
                 singleLine = true,
                 enabled = !isSubmitting,
+                supportingText = { Text(SubmitGuard.USERNAME_HINT) },
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(12.dp))
@@ -149,6 +150,7 @@ fun LoginRegisterWorkpackScreen(
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 enabled = !isSubmitting,
+                supportingText = { Text(SubmitGuard.PASSWORD_HINT) },
                 modifier = Modifier.fillMaxWidth(),
             )
             // 防重：提交中禁用；失败保留表单（不清空 username/password）

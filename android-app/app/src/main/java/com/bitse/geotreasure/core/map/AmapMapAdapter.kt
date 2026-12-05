@@ -194,7 +194,8 @@ internal class AmapMapAdapter(
             .strokeColor(Color.TRANSPARENT)
             .strokeWidth(0f)
             .interval(LOCATION_INTERVAL_MILLIS)
-            .showMyLocation(true)
+            // 新玩家图标由 Compose 绘制在雾层之上；隐藏 SDK 原生蓝箭头避免被雾盖住/双图标。
+            .showMyLocation(false)
         map.isMyLocationEnabled = true
         map.uiSettings.isZoomControlsEnabled = false
         map.uiSettings.isCompassEnabled = true

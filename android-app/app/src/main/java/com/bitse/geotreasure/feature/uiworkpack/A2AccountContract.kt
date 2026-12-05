@@ -125,8 +125,19 @@ object RecoveryRules {
 
 /** 登录/注册提交防重纯逻辑（UI 层落地：提交中禁用按钮、失败保留表单）。 */
 object SubmitGuard {
+    /** 用户名：3-20 位英文字母或数字（纯数字/纯字母/混合均允许），与 D 后端规则一致。 */
+    private val usernameRule = Regex("^[A-Za-z0-9]{3,20}$")
+
+    fun isUsernameValid(username: String): Boolean = usernameRule.matches(username)
+
+    /** 密码：8-64 位任意字符（含符号/中文/emoji 均可），与 D 后端规则一致。 */
+    fun isPasswordValid(password: String): Boolean = password.length in 8..64
+
     fun canSubmit(isSubmitting: Boolean, username: String, password: String): Boolean =
-        !isSubmitting && username.isNotBlank() && password.isNotBlank()
+        !isSubmitting && isUsernameValid(username) && isPasswordValid(password)
+
+    const val USERNAME_HINT = "用户名：3-20 位英文字母或数字"
+    const val PASSWORD_HINT = "密码：8-64 位，支持任意字符"
 }
 
 // ---------------------------------------------------------------------------
