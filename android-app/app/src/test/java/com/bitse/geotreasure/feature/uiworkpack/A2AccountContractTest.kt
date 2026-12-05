@@ -66,10 +66,23 @@ class A2AccountContractTest {
 
     @Test
     fun `submit guard blocks while submitting or blank fields`() {
-        assertFalse(SubmitGuard.canSubmit(isSubmitting = true, "user", "pass"))
-        assertFalse(SubmitGuard.canSubmit(isSubmitting = false, "", "pass"))
+        assertFalse(SubmitGuard.canSubmit(isSubmitting = true, "user", "password123"))
+        assertFalse(SubmitGuard.canSubmit(isSubmitting = false, "", "password123"))
         assertFalse(SubmitGuard.canSubmit(isSubmitting = false, "user", "  "))
-        assertTrue(SubmitGuard.canSubmit(isSubmitting = false, "user", "pass"))
+        assertTrue(SubmitGuard.canSubmit(isSubmitting = false, "user", "password123"))
+    }
+
+    @Test
+    fun `submit guard enforces D username and password rules`() {
+        // 用户名：3-20 位字母或数字（纯数字/纯字母/混合均允许）
+        assertTrue(SubmitGuard.canSubmit(false, "abc", "password123"))
+        assertTrue(SubmitGuard.canSubmit(false, "123", "password123"))
+        assertTrue(SubmitGuard.canSubmit(false, "user123", "password123"))
+        assertFalse(SubmitGuard.canSubmit(false, "ab", "password123"))       // 2 位太短
+        assertFalse(SubmitGuard.canSubmit(false, "user_name", "password123")) // 下划线不允许
+        // 密码：8-64 位任意字符
+        assertTrue(SubmitGuard.canSubmit(false, "user", "密码中文1234"))
+        assertFalse(SubmitGuard.canSubmit(false, "user", "1234567"))         // 7 位太短
     }
 
     // ---- mock 状态源：不写死业务成功，可切任意态 ----
