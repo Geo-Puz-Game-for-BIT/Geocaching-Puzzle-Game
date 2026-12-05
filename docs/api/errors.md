@@ -18,7 +18,7 @@
 |---|---|---|
 | 400 | `INVALID_REQUEST` | 请求体、参数或幂等头格式错误 |
 | 400 | `LOCATION_REQUIRED` | 未提供位置 |
-| 400 | `USERNAME_INVALID` | 注册用户名不符合冻结规则 |
+| 400 | `USERNAME_INVALID` | 注册用户名不是 3-20 位字母或数字 |
 | 400 | `PASSWORD_INVALID` | 注册密码长度不符合 8 至 64 字符 |
 | 401 | `AUTH_REQUIRED` | 缺少 Bearer Token |
 | 401 | `AUTH_INVALID_CREDENTIALS` | 用户名或密码错误；不得泄露用户名是否存在 |

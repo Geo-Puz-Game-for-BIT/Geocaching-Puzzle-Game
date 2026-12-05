@@ -137,7 +137,7 @@ class AccountApi(
 
     private fun localizedErrorMessage(code: String?, fallback: String?, status: Int): String =
         when (code) {
-            "USERNAME_INVALID" -> "用户名需为 3-20 位，以字母开头，仅可包含字母、数字和下划线"
+            "USERNAME_INVALID" -> "用户名需为 3-20 位，仅可包含字母和数字"
             "PASSWORD_INVALID" -> "密码需为 8-64 位"
             "USERNAME_TAKEN" -> "该用户名已被注册，请更换用户名"
             "AUTH_INVALID_CREDENTIALS" -> "用户名或密码错误"

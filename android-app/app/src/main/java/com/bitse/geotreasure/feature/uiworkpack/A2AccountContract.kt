@@ -125,12 +125,24 @@ object RecoveryRules {
 
 /** 登录/注册提交防重纯逻辑（UI 层落地：提交中禁用按钮、失败保留表单）。 */
 object SubmitGuard {
-    private val USERNAME_PATTERN = Regex("^[A-Za-z][A-Za-z0-9_]{2,19}$")
+    private val REGISTRATION_USERNAME_PATTERN = Regex("^[A-Za-z0-9]{3,20}$")
 
-    fun canSubmit(isSubmitting: Boolean, username: String, password: String): Boolean =
-        !isSubmitting &&
-            USERNAME_PATTERN.matches(username.trim()) &&
-            password.codePointCount(0, password.length) in 8..64
+    fun canSubmit(
+        isSubmitting: Boolean,
+        username: String,
+        password: String,
+        isRegister: Boolean = true,
+    ): Boolean {
+        if (isSubmitting) return false
+        val normalizedUsername = username.trim()
+        return if (isRegister) {
+            REGISTRATION_USERNAME_PATTERN.matches(normalizedUsername) &&
+                password.codePointCount(0, password.length) in 8..64
+        } else {
+            normalizedUsername.codePointCount(0, normalizedUsername.length) in 1..64 &&
+                password.codePointCount(0, password.length) in 1..64
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------

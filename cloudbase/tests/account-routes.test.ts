@@ -111,7 +111,7 @@ describe("account routes", () => {
       const response = await call(baseUrl, "/api/v1/auth/register", {
         method: "POST",
         body: {
-          username: "Campus_Player",
+          username: "CampusPlayer",
           password: "campus-password-123",
         },
       });
@@ -121,7 +121,7 @@ describe("account routes", () => {
         data: { token: string; user: { username: string } };
       };
       expect(parsed.data.token.length).toBeGreaterThanOrEqual(32);
-      expect(parsed.data.user.username).toBe("Campus_Player");
+      expect(parsed.data.user.username).toBe("CampusPlayer");
     });
   });
 
@@ -265,14 +265,14 @@ describe("account routes", () => {
       const registration = await call(baseUrl, "/api/v1/auth/register", {
         method: "POST",
         body: {
-          username: "Demo_Blocked",
+          username: "DemoBlocked",
           password: "campus-password-123",
         },
       });
       const login = await call(baseUrl, "/api/v1/auth/login", {
         method: "POST",
         body: {
-          username: "Demo_Blocked",
+          username: "DemoBlocked",
           password: "campus-password-123",
         },
       });
@@ -312,7 +312,7 @@ describe("account routes", () => {
       const response = await call(baseUrl, "/api/v1/auth/register", {
         method: "POST",
         body: {
-          username: "Account_Mode",
+          username: "AccountMode",
           password: "campus-password-123",
         },
       });

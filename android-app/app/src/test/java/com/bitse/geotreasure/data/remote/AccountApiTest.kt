@@ -127,7 +127,7 @@ class AccountApiTest {
     fun register_mapsValidationErrorsToChinese() {
         server.enqueue(
             MockResponse().setResponseCode(400).setBody(
-                """{"requestId":"req_1","error":{"code":"USERNAME_INVALID","message":"Username must start with a letter and contain 3 to 20 letters, numbers or underscores","retryable":false}}""",
+                """{"requestId":"req_1","error":{"code":"USERNAME_INVALID","message":"Username must contain 3 to 20 letters or numbers","retryable":false}}""",
             ),
         )
 
@@ -135,7 +135,7 @@ class AccountApiTest {
             api().register("1bad", "password-123")
         }
         assertEquals(
-            "用户名需为 3-20 位，以字母开头，仅可包含字母、数字和下划线",
+            "用户名需为 3-20 位，仅可包含字母和数字",
             usernameError.message,
         )
 

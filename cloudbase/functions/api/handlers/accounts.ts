@@ -41,7 +41,7 @@ interface LogoutResult {
   status: "ACTIVE" | "LOGGED_OUT" | "REPLACED" | "INVALID";
 }
 
-const USERNAME_PATTERN = /^[A-Za-z][A-Za-z0-9_]{2,19}$/;
+const USERNAME_PATTERN = /^[A-Za-z0-9]{3,20}$/;
 
 function unicodeLength(value: string): number {
   return Array.from(value).length;
@@ -55,7 +55,7 @@ function validateUsername(username: string): void {
   if (!USERNAME_PATTERN.test(username)) {
     throw new ApiError(
       "USERNAME_INVALID",
-      "Username must start with a letter and contain 3 to 20 letters, numbers or underscores",
+      "Username must contain 3 to 20 letters or numbers",
     );
   }
 }
