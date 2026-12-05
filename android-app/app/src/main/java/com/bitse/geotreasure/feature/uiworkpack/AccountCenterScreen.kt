@@ -75,6 +75,7 @@ fun AccountCenterScreen(
 ) {
     val profileState by controller.accountState.collectAsState()
     val operation by controller.operation.collectAsState()
+    val username by controller.username.collectAsState()
     val account = profileState.toUiModel(operation)
     val scope = rememberCoroutineScope()
 
@@ -115,8 +116,7 @@ fun AccountCenterScreen(
             }
 
             AccountPage.BUSINESS, AccountPage.BUSINESS_READONLY -> AccountCenterContent(
-                accountId = account.accountId,
-                sessionVersion = account.sessionVersion,
+                username = username,
                 readonly = account.phase == AccountWorkpackPhase.OFFLINE_READONLY,
                 onBack = onBack,
                 onOpenRecords = onOpenRecords,
@@ -172,8 +172,7 @@ private fun AccountSessionState.toUiModel(operation: AccountOperationState): Acc
 /** 有效在线 / 离线只读态的账号中心内容（2026-12-02 真机反馈：补齐正式产品结构）。 */
 @Composable
 private fun AccountCenterContent(
-    accountId: String,
-    sessionVersion: Int,
+    username: String?,
     readonly: Boolean,
     onBack: () -> Unit,
     onOpenRecords: () -> Unit,
@@ -230,14 +229,14 @@ private fun AccountCenterContent(
             }
             Spacer(Modifier.height(10.dp))
             Text(
-                accountId,
+                username?.takeIf { it.isNotBlank() } ?: "已登录用户",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = OnSurface,
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                if (readonly) "离线只读 · 会话代次 $sessionVersion" else "有效在线 · 会话代次 $sessionVersion",
+                if (readonly) "离线只读" else "已登录",
                 style = AppTextDefaults.small,
                 color = OnSurfaceVariant,
             )

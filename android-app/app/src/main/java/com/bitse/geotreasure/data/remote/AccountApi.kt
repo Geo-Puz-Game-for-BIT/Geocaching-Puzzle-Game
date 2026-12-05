@@ -127,9 +127,25 @@ class AccountApi(
         return AccountApiException(
             code = error?.code ?: "HTTP_$status",
             retryable = error?.retryable ?: (status >= 500),
-            message = error?.message ?: "账号请求失败（HTTP $status）",
+            message = localizedErrorMessage(
+                code = error?.code,
+                fallback = error?.message,
+                status = status,
+            ),
         )
     }
+
+    private fun localizedErrorMessage(code: String?, fallback: String?, status: Int): String =
+        when (code) {
+            "USERNAME_INVALID" -> "用户名需为 3-20 位，以字母开头，仅可包含字母、数字和下划线"
+            "PASSWORD_INVALID" -> "密码需为 8-64 位"
+            "USERNAME_TAKEN" -> "该用户名已被注册，请更换用户名"
+            "AUTH_INVALID_CREDENTIALS" -> "用户名或密码错误"
+            "AUTH_SESSION_REPLACED" -> "账号已在其他设备登录，请重新登录"
+            "AUTH_SESSION_INVALID", "AUTH_SESSION_LOGGED_OUT" -> "登录状态已失效，请重新登录"
+            "INVALID_REQUEST" -> "提交内容不符合要求，请检查后重试"
+            else -> fallback ?: "账号请求失败（HTTP $status）"
+        }
 
     companion object {
         private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()

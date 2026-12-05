@@ -66,10 +66,26 @@ class A2AccountContractTest {
 
     @Test
     fun `submit guard blocks while submitting or blank fields`() {
-        assertFalse(SubmitGuard.canSubmit(isSubmitting = true, "user", "pass"))
-        assertFalse(SubmitGuard.canSubmit(isSubmitting = false, "", "pass"))
+        assertFalse(SubmitGuard.canSubmit(isSubmitting = true, "user", "password-123"))
+        assertFalse(SubmitGuard.canSubmit(isSubmitting = false, "", "password-123"))
         assertFalse(SubmitGuard.canSubmit(isSubmitting = false, "user", "  "))
-        assertTrue(SubmitGuard.canSubmit(isSubmitting = false, "user", "pass"))
+        assertTrue(SubmitGuard.canSubmit(isSubmitting = false, "user", "password-123"))
+    }
+
+    @Test
+    fun `submit guard follows username and password format requirements`() {
+        assertFalse(SubmitGuard.canSubmit(isSubmitting = false, "1bad", "password-123"))
+        assertFalse(SubmitGuard.canSubmit(isSubmitting = false, "campus-player", "password-123"))
+        assertFalse(SubmitGuard.canSubmit(isSubmitting = false, "campus_player", "1234567"))
+        assertFalse(SubmitGuard.canSubmit(isSubmitting = false, "campus_player", "x".repeat(65)))
+        assertTrue(SubmitGuard.canSubmit(isSubmitting = false, "Zym123", "password-123"))
+        assertTrue(SubmitGuard.canSubmit(isSubmitting = false, "abc", "12345678"))
+    }
+
+    @Test
+    fun `account business status removes internal session wording`() {
+        assertEquals("已登录", AccountWorkpackPhase.VALID_ONLINE.label)
+        assertEquals("离线只读", AccountWorkpackPhase.OFFLINE_READONLY.label)
     }
 
     // ---- mock 状态源：不写死业务成功，可切任意态 ----
