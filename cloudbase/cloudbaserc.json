@@ -20,6 +20,8 @@
         "API_PORT": "9000",
         "APP_ENV": "dev",
         "SERVICE_VERSION": "0.1.0",
+        "AUTH_MODE": "{{env.AUTH_MODE}}",
+        "SESSION_TOKEN_PEPPER": "{{env.SESSION_TOKEN_PEPPER}}",
         "DEMO_AUTH_TOKEN": "{{env.DEMO_AUTH_TOKEN}}",
         "DEMO_USER_ID": "{{env.DEMO_USER_ID}}",
         "STORAGE_API_BASE": "{{env.STORAGE_API_BASE}}",

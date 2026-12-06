@@ -1,5 +1,6 @@
 package com.bitse.geotreasure.feature.map
 
+
 import android.Manifest
 import android.app.Activity
 import android.content.ClipData
@@ -21,7 +22,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -38,9 +38,9 @@ import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -62,9 +62,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -78,14 +80,68 @@ import com.bitse.geotreasure.core.ui.compactDescription
 import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.roundToInt
 import java.util.Locale
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import com.bitse.geotreasure.core.ui.components.AppButton
+import com.bitse.geotreasure.core.ui.components.AppTab
+import com.bitse.geotreasure.core.ui.components.AppTabBar
+import com.bitse.geotreasure.core.ui.components.BannerBar
+import com.bitse.geotreasure.core.ui.components.BannerTone
+import com.bitse.geotreasure.core.ui.components.BrandHeader
+import com.bitse.geotreasure.core.ui.components.LandmarkImage
+import com.bitse.geotreasure.core.ui.components.ProtoMetaRow
+import com.bitse.geotreasure.core.ui.components.REVEAL_HINT_TEXT
+import com.bitse.geotreasure.core.ui.components.terrainOf
+import com.bitse.geotreasure.core.ui.theme.AppText
+import com.bitse.geotreasure.core.ui.theme.HairLine
+import com.bitse.geotreasure.core.ui.theme.MapCanvas
+import com.bitse.geotreasure.core.ui.theme.OnSurface
+import com.bitse.geotreasure.core.ui.theme.OnSurfaceVariant
+import com.bitse.geotreasure.core.ui.theme.Primary
+import com.bitse.geotreasure.core.ui.theme.OnPrimary
+import com.bitse.geotreasure.core.ui.theme.PrimaryContainer
+import com.bitse.geotreasure.core.ui.theme.Radius
+import com.bitse.geotreasure.core.ui.theme.Surface as BrandSurface
+import com.bitse.geotreasure.core.model.LiangxiangTreasureCatalog
+import com.bitse.geotreasure.core.map.MapCommandId
+import com.bitse.geotreasure.core.map.MapDrawingArea
+import com.bitse.geotreasure.core.map.MapExperienceAction
+import com.bitse.geotreasure.core.map.MapExperienceController
+import com.bitse.geotreasure.core.map.MapIdentityContext
+import com.bitse.geotreasure.core.map.MapResourceStatus
+import com.bitse.geotreasure.feature.uiworkpack.MapViewMode
+import com.bitse.geotreasure.BuildConfig
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import com.bitse.geotreasure.core.map.CampusTransitReviewLoader
+import com.bitse.geotreasure.core.map.CampusMapViewMode
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MapScreen(
     viewModel: MapViewModel,
     onOpenLandmark: (String) -> Unit,
+    onOpenPuzzle: () -> Unit,
+    onOpenRecords: () -> Unit,
+    onOpenAccount: (() -> Unit)? = null,
+    onOpenWorkpack: (() -> Unit)? = null,
+    /** 设置页「开发者调试」入口请求展开面板（地图页本身不显示调试按钮）。 */
+    openDebugPanel: Boolean = false,
+    onDebugPanelConsumed: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    // 设置页「开发者调试」入口：外部请求到达时展开面板，并清除请求标志
+    LaunchedEffect(openDebugPanel) {
+        if (openDebugPanel && !uiState.debugPanelExpanded) {
+            viewModel.onAction(MapAction.ToggleDebugPanel)
+        }
+        if (openDebugPanel) onDebugPanelConsumed()
+    }
     val context = LocalContext.current
     val activity = context.findActivity()
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -99,18 +155,93 @@ fun MapScreen(
         viewModel.onAction(MapAction.PermissionResult(granted, canAskAgain))
     }
 
+    // B《给A_地图界面接入回执》接线：前台状态（Environment.foreground）
+    var foreground by remember { mutableStateOf(true) }
+
     DisposableEffect(lifecycleOwner, context, viewModel) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
+                foreground = true
                 val granted = ContextCompat.checkSelfPermission(
                     context,
                     Manifest.permission.ACCESS_FINE_LOCATION,
                 ) == PackageManager.PERMISSION_GRANTED
                 viewModel.onAction(MapAction.PermissionSnapshot(granted))
             }
+            if (event == Lifecycle.Event.ON_PAUSE) {
+                foreground = false
+            }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    // ===== B 地图经验接线（MapExperienceBridge）=====
+    // A 只派发动作，相机策略归 B 的纯 reducer；消费修订号 CameraIntent（程序动作不回传 Gesture）。
+    val mapExperience = remember {
+        val layout=context.assets.open("campus_maps/transit-review.json").bufferedReader().use { CampusTransitReviewLoader.forReview(it.readText()) }
+        MapExperienceBridge(MapExperienceController(layout))
+    }
+    val experienceState by mapExperience.state.collectAsStateWithLifecycle()
+    var mapWidth by remember { mutableStateOf(0) }
+    var mapHeight by remember { mutableStateOf(0) }
+    var headerHeight by remember { mutableStateOf(0) }
+    var bottomHeight by remember { mutableStateOf(0) }
+    val density=LocalDensity.current.density
+    LaunchedEffect(mapWidth,mapHeight,headerHeight,bottomHeight) {
+        if(mapWidth>0 && mapHeight>headerHeight+bottomHeight+40) {
+            mapExperience.dispatch(MapExperienceAction.DrawingArea(MapDrawingArea(
+                mapWidth.toDouble(),mapHeight.toDouble(),topPx=headerHeight.toDouble(),bottomPx=bottomHeight.toDouble())))
+        }
+    }
+
+    // 资源键上报（B 第 4 条：north/east/south/school-overview 逻辑键；本轮底图 v12 均可渲染）
+
+    // 身份映射（B_审核整改 代次协议：宿主唯一 adapter，只在权威状态流中调用）。
+    // D 未落地：debug 授予可读地图演练接线；release 保持不可读（reducer 全程静默），等 D 交付。
+    LaunchedEffect(Unit) {
+        mapExperience.acceptIdentity(
+            MapIdentityContext(
+                accountId = if (BuildConfig.DEBUG) "debug-user" else null,
+                identityGeneration = 0,
+                canReadMap = BuildConfig.DEBUG,
+            ),
+        )
+        listOf("school-overview", "north", "east", "south").forEach { key ->
+            mapExperience.dispatch(MapExperienceAction.Resource(key, MapResourceStatus.READY))
+        }
+    }
+
+    // 位置 → Position 动作（reducer 再做新鲜度/精度/速度门控）
+    LaunchedEffect(uiState.userLocation) {
+        uiState.userLocation?.let { sample ->
+            mapExperience.dispatch(
+                MapExperienceAction.Position(sample, mapExperience.state.value.account.generation),
+            )
+        }
+    }
+
+    // 环境：前台/地图可见/业务忙（C2 未实现，暂恒 false）/大卡片（地标详情卡打开）
+    LaunchedEffect(foreground, uiState.selectedLandmarkId) {
+        mapExperience.dispatch(
+            MapExperienceAction.Environment(
+                foreground = foreground,
+                mapVisible = true,
+                businessBusy = false,
+                largeCard = uiState.selectedLandmarkId != null,
+            ),
+        )
+    }
+
+    // CameraIntent is now driven by the actual AMap adapter, never by a delay pretending to animate.
+
+    // 空闲回中 Tick（B 策略：跟随态手势暂停 12s 后经 Tick 恢复）
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(1_000)
+            val s = mapExperience.state.value
+            mapExperience.dispatch(MapExperienceAction.Tick(MapCommandId(s.account.generation, s.revision)))
+        }
     }
 
     LaunchedEffect(viewModel) {
@@ -130,12 +261,32 @@ fun MapScreen(
         }
     }
 
-    Box(Modifier.fillMaxSize()) {
+    // P01 原型结构：品牌头图 + 地图内容区 + 原型底卡 + 底部三 Tab（探索/拼图/我的）
+    Column(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxWidth().weight(1f)) {
         val shouldUseAmap = !uiState.usingDemoMap && uiState.privacyAccepted
+        // P01 迷雾（高德路径）：AMap 原生 marker 的屏幕坐标 + 地理锚定帧，供 FogOverlay 开孔与云场跟随地图
+        var amapMarkerScreens by remember { mutableStateOf<Map<String, Offset>>(emptyMap()) }
+        var amapFogFrame by remember { mutableStateOf<FogGeoFrame?>(null) }
+        var amapPlayerScreen by remember { mutableStateOf<Offset?>(null) }
         if (shouldUseAmap) {
             AmapMapContent(
-                state = uiState.renderState,
-                focusRequest = focusRequest,
+                state = uiState.renderState.let { render ->
+                    val zone=if(experienceState.viewMode==CampusMapViewMode.OVERVIEW)null else experienceState.browsingZone
+                    render.copy(landmarks=render.landmarks.filter { zone==null || it.campusZone==zone },
+                        userLocation=render.userLocation)
+                },
+                focusRequest = null,
+                experience = experienceState,
+                cameraController = mapExperience.controller,
+                clipOutline = if(experienceState.viewMode==CampusMapViewMode.OVERVIEW) mapExperience.controller.layout.schoolOutline
+                    else experienceState.browsingZone?.let {mapExperience.controller.layout.outlineFor(it)} ?: mapExperience.controller.layout.schoolOutline,
+                onPointer = {mapExperience.dispatch(MapExperienceAction.Pointer(it))},
+                onGesture = {mapExperience.dispatch(MapExperienceAction.Gesture)},
+                onMapSize = { w,h -> mapWidth=w;mapHeight=h },
+                onMarkerScreens = { amapMarkerScreens = it },
+                onFogFrame = { amapFogFrame = it },
+                onPlayerScreen = { amapPlayerScreen = it },
                 onEvent = { event ->
                     when (event) {
                         is MapEvent.LandmarkSelected -> viewModel.onAction(MapAction.SelectLandmark(event.landmarkId))
@@ -144,6 +295,31 @@ fun MapScreen(
                     }
                 },
             )
+            // P01 迷雾 v4（E「连续云层·步行开雾」）：云纹平铺 + 软件遮罩（校外恒1/校内0.35/
+            // 羽化/揭雾），云场与遮罩锚定地理坐标（滑动/缩放跟随地图）；可见 marker 开小孔透出水滴
+            if (!uiState.renderState.debugRevealAll) {
+                FogOverlay(
+                    landmarks = uiState.renderState.landmarks,
+                    completedLandmarkIds = uiState.renderState.completedLandmarkIds,
+                    exploredCenters = uiState.renderState.exploredCenters,
+                    liveScoutCenter = uiState.renderState.liveScoutCenter,
+                    holeScreenPos = { landmark -> amapMarkerScreens[landmark.id] },
+                    markerScreenPos = amapMarkerScreens.filterKeys { id ->
+                        id in uiState.renderState.visibleLandmarkIds && id !in uiState.renderState.completedLandmarkIds
+                    },
+                    geoFrame = amapFogFrame,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+            // 新玩家定位图标画在迷雾与边界遮罩之上，中心与揭雾圆共用同一投影坐标。
+            // 放在 debug 分支之外：调试全图模式下同样全程可见。
+            amapPlayerScreen?.let { pos ->
+                PlayerPinMarker(
+                    position = pos,
+                    bearingDegrees = uiState.renderState.playerBearingDegrees,
+                    mapBearingDegrees = amapFogFrame?.bearingDegrees ?: 0f,
+                )
+            }
         } else {
             DemoMapContent(
                 state = uiState.renderState,
@@ -151,29 +327,67 @@ fun MapScreen(
             )
         }
 
-        MapHeader(
-            usingDemoMap = uiState.usingDemoMap,
-            usingDemoLandmarks = uiState.usingDemoLandmarks,
+        // P01 原型顶部：品牌头图（右上是「我的记录」热区）+ 校区分段
+        Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .statusBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-        )
+                .fillMaxWidth().onSizeChanged { headerHeight=it.height },
+        ) {
+            // 状态栏 inset 已在 BrandHeader 内部处理：同色底铺到状态栏下，头图/头像热区整体下移
+            // 2026-12-01：右上头像 → 正式账号中心（登录/恢复/锁定正式 UI）；「我的记录」走底部 Tab
+            BrandHeader(onProfileClick = onOpenAccount ?: onOpenRecords)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MapCanvas)
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+                    listOf(MapViewMode.GLOBAL to "全局",MapViewMode.CAMPUS to "当前校区",MapViewMode.FOLLOW to "跟随自己").forEach { (mode,label) ->
+                        val selectedView = experienceState.viewMode==mode.toControllerMode() && experienceState.previewZone==null
+                        OutlinedButton(
+                            onClick={viewModel.onAction(MapAction.ClearSelection);mapExperience.selectView(mode)},
+                            enabled=mode==MapViewMode.GLOBAL || (experienceState.cameraZone!=null && experienceState.cameraLocation!=null),
+                            modifier=Modifier.weight(1f),
+                            contentPadding=androidx.compose.foundation.layout.PaddingValues(horizontal=4.dp,vertical=8.dp),
+                            colors=androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                                containerColor=if(selectedView) Primary else androidx.compose.ui.graphics.Color.Transparent,
+                                contentColor=if(selectedView) OnPrimary else MaterialTheme.colorScheme.onSurface,
+                            ),
+                            border=androidx.compose.foundation.BorderStroke(
+                                1.dp, if(selectedView) Primary else MaterialTheme.colorScheme.outline,
+                            ),
+                        ) { Text(label,fontSize=12.sp,color=if(selectedView) OnPrimary else MaterialTheme.colorScheme.onSurface) }
+                    }
+                }
+                Text(when {
+                    experienceState.previewZone!=null -> "正在预览${when(experienceState.previewZone){com.bitse.geotreasure.core.model.CampusZone.NORTH->"北校区";com.bitse.geotreasure.core.model.CampusZone.SOUTH->"南校区";else->"东校区"}}，不增加探索记录"
+                    experienceState.cameraLocation==null || experienceState.cameraZone==null -> "等待校内定位；可先查看全局或选择校区预览"
+                    !experienceState.locationUsable -> "位置约±${experienceState.cameraLocation!!.accuracyMeters.toInt()}米；可跟随查看，暂不确认过门"
+                    experienceState.gesturePaused -> "跟随已暂停；点击跟随自己回中，或静置约12秒自动恢复"
+                    experienceState.viewMode==CampusMapViewMode.FOLLOW_USER -> "跟随自己 · 近距离视野"
+                    else -> "可切换全局、当前校区和跟随自己"
+                },fontSize=11.sp,color=OnSurfaceVariant)
+            }
+        }
 
+        // 定位/隐私等状态横幅（功能性内容，原型无对应态时仍需保留）
         Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .statusBarsPadding()
-                .padding(top = 78.dp, start = 16.dp, end = 16.dp),
+                .padding(top = (headerHeight/density).dp, start = 16.dp, end = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (!uiState.privacyAccepted) {
-                ActionBanner(
+                BannerBar(
+                    text = "启用地图与定位：同意高德地图与定位服务后才会初始化 SDK。演示地图不会上传位置。",
+                    tone = BannerTone.Warn,
                     icon = Icons.Rounded.Map,
-                    title = "启用地图与定位",
-                    body = "同意高德地图与定位服务后才会初始化 SDK。演示地图不会上传位置。",
-                    actionText = "同意并继续",
+                    actionLabel = "同意并继续",
                     onAction = { viewModel.onAction(MapAction.AcceptPrivacy) },
+                    modifier = Modifier.clip(RoundedCornerShape(12.dp)),
                 )
             } else {
                 PermissionBanner(
@@ -183,22 +397,43 @@ fun MapScreen(
                 )
             }
             uiState.message?.let { message ->
-                Surface(
-                    color = MaterialTheme.colorScheme.errorContainer,
-                    shape = MaterialTheme.shapes.small,
-                ) {
-                    Text(
-                        text = message,
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                        modifier = Modifier.padding(12.dp),
-                    )
-                }
+                BannerBar(
+                    text = message,
+                    tone = BannerTone.Error,
+                    modifier = Modifier.clip(RoundedCornerShape(12.dp)),
+                )
             }
-            if (uiState.debugEnabled) {
-                OutlinedButton(onClick = { viewModel.onAction(MapAction.ToggleDebugPanel) }) {
-                    Text(if (uiState.debugPanelExpanded) "关闭开发者调试" else "开发者调试")
-                }
-                if (uiState.debugPanelExpanded) {
+            if (uiState.debugPanelExpanded) {
+                    // 退出调试：从「我的 → 设置 → 开发者调试」进入后，需要一个明确的关闭入口
+                    OutlinedButton(
+                        onClick = { viewModel.onAction(MapAction.ToggleDebugPanel) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("退出开发者调试")
+                    }
+                    if (onOpenWorkpack != null) {
+                        OutlinedButton(onClick = onOpenWorkpack) {
+                            Text("A 工作包演示（三视野/门/账号/生命周期）")
+                        }
+                    }
+                    // B 地图经验接线演练：三视野选择派发 SelectView（模式表达意图，不用 zoom 反推）
+                    Text("B 相机经验（MapExperienceController）", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        MapViewMode.entries.forEach { mode ->
+                            OutlinedButton(onClick = { mapExperience.selectView(mode) }) {
+                                Text(
+                                    mode.label + if (experienceState.viewMode == mode.toControllerMode()) " ✓" else "",
+                                )
+                            }
+                        }
+                    }
+                    Text(
+                        text = "revision=${experienceState.revision} · camera=" +
+                            (experienceState.camera?.source?.name ?: "无") +
+                            " · gates 可见=${experienceState.gates.visibleDoorIds.size} 引导=${experienceState.gates.guidingDoorId ?: "无"}" +
+                            " · 暂停=${experienceState.let { mapExperience.controller.pauses(it).map { p -> p.name } }.ifEmpty { listOf("无") }}",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
                     DeveloperMapDebugPanel(
                         state = uiState,
                         onAction = viewModel::onAction,
@@ -217,7 +452,6 @@ fun MapScreen(
                         },
                     )
                 }
-            }
         }
 
         if (uiState.isLoading) {
@@ -228,8 +462,8 @@ fun MapScreen(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(16.dp),
+                .padding(16.dp).onSizeChanged { bottomHeight=it.height+32*density.toInt() },
+                // bottom controls are measured below, separately from the tab bar.
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -238,10 +472,8 @@ fun MapScreen(
                     uiState.selectedLandmark?.let { landmark ->
                         FilledIconButton(
                             onClick = {
-                                focusRequest = MapFocusRequest(
-                                    sequence = (focusRequest?.sequence ?: 0) + 1,
-                                    point = landmark.point,
-                                )
+                                viewModel.onAction(MapAction.ClearSelection)
+                                mapExperience.selectView(MapViewMode.CAMPUS,landmark.campusZone)
                             },
                             modifier = Modifier.size(52.dp),
                             colors = IconButtonDefaults.filledIconButtonColors(
@@ -255,10 +487,8 @@ fun MapScreen(
                     uiState.userLocation?.let { location ->
                         FilledIconButton(
                             onClick = {
-                                focusRequest = MapFocusRequest(
-                                    sequence = (focusRequest?.sequence ?: 0) + 1,
-                                    point = location.point,
-                                )
+                                viewModel.onAction(MapAction.ClearSelection)
+                                mapExperience.selectView(MapViewMode.FOLLOW)
                             },
                             modifier = Modifier.size(52.dp),
                             colors = IconButtonDefaults.filledIconButtonColors(
@@ -271,20 +501,32 @@ fun MapScreen(
                     }
                 }
             }
-
             uiState.selectedLandmark?.let { landmark ->
                 LandmarkPanel(
+                    landmarkId = landmark.id,
                     name = landmark.name,
-                    hint = landmark.hint,
-                    checkInAreaDescription = landmark.checkInArea.compactDescription(),
+                    difficulty = landmark.difficulty,
+                    terrain = landmark.terrain,
+                    completed = landmark.id in uiState.completedLandmarkIds,
                     distanceMeters = uiState.distanceToSelectedMeters,
-                    userLocation = uiState.userLocation,
-                    coordinateVerified = landmark.coordinateVerified,
                     onOpen = { viewModel.onAction(MapAction.OpenLandmark(landmark.id)) },
                     onClose = { viewModel.onAction(MapAction.ClearSelection) },
                 )
             }
         }
+    }
+
+    AppTabBar(
+        current = AppTab.Explore,
+        shards = uiState.completedLandmarkIds.size,
+        onSelect = { tab ->
+            when (tab) {
+                AppTab.Explore -> Unit
+                AppTab.Puzzle -> onOpenPuzzle()
+                AppTab.Records -> onOpenRecords()
+            }
+        },
+    )
     }
 }
 
@@ -407,69 +649,37 @@ private fun DeveloperMapDebugPanel(
 }
 
 @Composable
-private fun MapHeader(
-    usingDemoMap: Boolean,
-    usingDemoLandmarks: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.small,
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        tonalElevation = 3.dp,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Icons.Rounded.Explore, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Text("地标寻宝", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text(
-                    buildString {
-                        append(if (usingDemoMap) "离线演示地图" else "高德地图 · GCJ-02")
-                        append(" · ")
-                        append(if (usingDemoLandmarks) "演示地标" else "CloudBase 地标")
-                    },
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun PermissionBanner(
     state: LocationPermissionState,
     onRequest: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     when (state) {
-        LocationPermissionState.UNKNOWN -> ActionBanner(
+        LocationPermissionState.UNKNOWN -> BannerBar(
+            text = "显示当前位置：允许精确定位后可查看距离、精度和到点范围。",
+            tone = BannerTone.Info,
             icon = Icons.Rounded.MyLocation,
-            title = "显示当前位置",
-            body = "允许精确定位后可查看距离、精度和到点范围。",
-            actionText = "授权定位",
+            actionLabel = "授权定位",
             onAction = onRequest,
+            modifier = Modifier.clip(RoundedCornerShape(12.dp)),
         )
 
-        LocationPermissionState.DENIED -> ActionBanner(
+        LocationPermissionState.DENIED -> BannerBar(
+            text = "定位权限已拒绝：地图仍可浏览；重新授权后才会计算你与地标的距离。",
+            tone = BannerTone.Warn,
             icon = Icons.Rounded.LocationDisabled,
-            title = "定位权限已拒绝",
-            body = "地图仍可浏览；重新授权后才会计算你与地标的距离。",
-            actionText = "再次授权",
+            actionLabel = "再次授权",
             onAction = onRequest,
+            modifier = Modifier.clip(RoundedCornerShape(12.dp)),
         )
 
-        LocationPermissionState.PERMANENTLY_DENIED -> ActionBanner(
+        LocationPermissionState.PERMANENTLY_DENIED -> BannerBar(
+            text = "需要在系统设置中授权：定位权限已被永久拒绝，请打开应用设置并允许精确位置。",
+            tone = BannerTone.Error,
             icon = Icons.Rounded.Settings,
-            title = "需要在系统设置中授权",
-            body = "定位权限已被永久拒绝，请打开应用设置并允许精确位置。",
-            actionText = "打开设置",
+            actionLabel = "打开设置",
             onAction = onOpenSettings,
+            modifier = Modifier.clip(RoundedCornerShape(12.dp)),
         )
 
         LocationPermissionState.GRANTED -> Unit
@@ -477,101 +687,87 @@ private fun PermissionBanner(
 }
 
 @Composable
-private fun ActionBanner(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    title: String,
-    body: String,
-    actionText: String,
-    onAction: () -> Unit,
-) {
-    Surface(
-        shape = MaterialTheme.shapes.small,
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        tonalElevation = 4.dp,
-    ) {
-        Column(Modifier.padding(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.width(8.dp))
-                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            }
-            Spacer(Modifier.height(6.dp))
-            Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(10.dp))
-            OutlinedButton(onClick = onAction) {
-                Text(actionText)
-            }
-        }
-    }
-}
-
-@Composable
 private fun LandmarkPanel(
+    landmarkId: String,
     name: String,
-    hint: String?,
-    checkInAreaDescription: String,
+    difficulty: Int,
+    terrain: Int,
     distanceMeters: Double?,
-    userLocation: LocationSample?,
-    coordinateVerified: Boolean,
+    completed: Boolean,
     onOpen: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(
+    // P01 原型底卡：拖拽柄 + 64dp 缩略图 + 标题行 + 「约 X m · ★★☆ · 地形」+ 整宽「查看任务」
+    Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.small,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+        shape = RoundedCornerShape(14.dp),
+        color = BrandSurface,
+        contentColor = OnSurface,
     ) {
-        Column(Modifier.padding(16.dp)) {
+        Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 14.dp)) {
+            // 拖拽柄（原型 36×4 #CFD8CF）
+            Box(
+                Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .width(36.dp)
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(Color(0xFFCFD8CF)),
+            )
+            Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
+                LandmarkImage(
+                    landmarkId = landmarkId,
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(RoundedCornerShape(10.dp)),
+                )
+                Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
-                        distanceMeters?.let { "距离约 ${it.roundToInt()} 米 · $checkInAreaDescription" }
-                            ?: "等待定位 · $checkInAreaDescription",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.tertiary,
+                        name,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = OnSurface,
                     )
-                    userLocation?.let { location ->
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        REVEAL_HINT_TEXT,
+                        fontSize = 12.5.sp,
+                        color = OnSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(5.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = "${location.source.displayName()}定位 · SDK 估计精度 ±${location.accuracyMeters.roundToInt()} 米",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (location.isReliableForCheckIn()) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.error
-                            },
+                            distanceMeters?.let { "约 ${it.roundToInt()} m" } ?: "走近后揭晓",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = OnSurfaceVariant,
+                        )
+                        ProtoMetaRow(
+                            difficulty = difficulty,
+                            terrain = terrain,
+                            modifier = Modifier.padding(start = 8.dp),
                         )
                     }
-                    if (!coordinateVerified) {
-                        Text(
-                            text = "演示坐标 · 待实地核验",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.error,
-                        )
+                    if (completed) {
+                        Spacer(Modifier.height(3.dp))
+                        Text("已打卡", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Primary)
                     }
                 }
-                Column(horizontalAlignment = Alignment.End) {
-                    IconButton(onClick = onClose) {
-                        Icon(Icons.Rounded.Close, contentDescription = "取消选中地标")
-                    }
-                    Button(onClick = onOpen) {
-                        Text("查看")
-                        Spacer(Modifier.width(4.dp))
-                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null)
-                    }
+                IconButton(onClick = onClose) {
+                    Icon(Icons.Rounded.Close, contentDescription = "取消选中地标")
                 }
             }
-            hint?.let {
-                Spacer(Modifier.height(8.dp))
-                Text(it, style = MaterialTheme.typography.bodyMedium)
-            }
+            Spacer(Modifier.height(12.dp))
+            AppButton(
+                text = "查看任务",
+                onClick = onOpen,
+            )
         }
     }
 }
-
 private fun LocationSourceKind.displayName(): String = when (this) {
     LocationSourceKind.GPS -> "GPS"
     LocationSourceKind.WIFI -> "Wi-Fi"

@@ -1,11 +1,13 @@
 package com.bitse.geotreasure.feature.map
 
+import com.bitse.geotreasure.core.model.CircularCheckInArea
 import com.bitse.geotreasure.core.model.GeoPoint
 import com.bitse.geotreasure.core.model.FogOfWarRules
 import com.bitse.geotreasure.core.model.LiangxiangTreasureCatalog
 import com.bitse.geotreasure.core.model.LocalOffsetMeters
 import com.bitse.geotreasure.core.model.LocationSample
 import com.bitse.geotreasure.core.model.PolygonCheckInArea
+import kotlin.math.abs
 import kotlinx.datetime.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -142,15 +144,32 @@ class MapFogRegressionTest {
     }
 
     @Test
-    fun `landmark appears only after accurate entry into its check in area`() {
-        val landmark = LiangxiangTreasureCatalog.landmarks.first { it.id == "lmk_north_student_service" }
-        val outside = com.bitse.geotreasure.core.location.offsetPoint(landmark.point, LocalOffsetMeters(90.0, 0.0))
-        val inside = com.bitse.geotreasure.core.location.offsetPoint(landmark.point, LocalOffsetMeters(20.0, 0.0))
+    fun `landmark reveals in reveal margin before accurate check in entry`() {
+        val landmark = LiangxiangTreasureCatalog.landmarks.first()
+        // 内外点按地标实际打卡区域尺寸计算（2026-11-14 实测校准后占地最大 390x202m，
+        // 固定 70m 偏移会落在北湖区域内），保证测试与 Catalog 占地解耦。
+        val halfExtent = when (val area = landmark.checkInArea) {
+            is CircularCheckInArea -> area.radiusMeters
+            is PolygonCheckInArea -> area.vertices.maxOf { abs(it.eastMeters) }
+            else -> 60.0
+        }
+        val outside = com.bitse.geotreasure.core.location.offsetPoint(landmark.point, LocalOffsetMeters(halfExtent + 30.0, 0.0))
+        val inside = com.bitse.geotreasure.core.location.offsetPoint(landmark.point, LocalOffsetMeters(10.0, 0.0))
 
-        assertTrue(discoverLandmarks(listOf(landmark), emptySet(), sample(outside, 2f)).isEmpty())
-        assertTrue(discoverLandmarks(listOf(landmark), emptySet(), sample(inside, 70f)).isEmpty())
+        // B 4c5f59f 新揭示语义：揭示区 = 打卡区 + 25m 余量、锚点 revealPoints（揭示宽于打卡）。
+        // 低精度（>50m 探索上限）不揭示；外点（打卡区外）在揭示余量内即出现；打卡判定仍守精确区。
+        assertTrue(discoverLandmarks(listOf(landmark), emptySet(), sample(outside, 70f)).isEmpty())
+        assertEquals("外点应经揭示区出现（revealArea=checkInArea+25m）", listOf(landmark), discoverLandmarks(listOf(landmark), emptySet(), sample(outside, 2f)))
         assertEquals(listOf(landmark), discoverLandmarks(listOf(landmark), emptySet(), sample(inside, 2f)))
         assertTrue(discoverLandmarks(listOf(landmark), setOf(landmark.id), sample(inside, 2f)).isEmpty())
+
+        assertFalse(
+            "揭示区外点不等于可打卡：打卡仍守精确区",
+            com.bitse.geotreasure.core.location.isWithinCheckInArea(outside, landmark.point, landmark.checkInArea, 2f),
+        )
+        assertTrue(
+            com.bitse.geotreasure.core.location.isWithinCheckInArea(inside, landmark.point, landmark.checkInArea, 2f),
+        )
 
         val hidden = MapUiState(landmarks = listOf(landmark))
         assertTrue(hidden.visibleLandmarkIds.isEmpty())

@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1080 617" width="1080" height="617" role="img" aria-label="小白猫在小路上来回踱步，左侧绿树，地面花草">
+  <defs>
+    <linearGradient id="grassFar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E4F0C4"/><stop offset="1" stop-color="#D2E5A8"/>
+    </linearGradient>
+    <linearGradient id="roadGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#DDD9D1"/><stop offset="1" stop-color="#CFCDC4"/>
+    </linearGradient>
+    <linearGradient id="grassNear" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#CBE096"/><stop offset="1" stop-color="#B9D47E"/>
+    </linearGradient>
+    <filter id="softShadow" x="-20%" y="-100%" width="140%" height="300%">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+
+    <!-- 主猫形状 -->
+    <g id="catShape">
+      <!-- 尾巴：先粗灰描边再白心，形成双线轮廓 -->
+      <path d="M 452,308 C 430,296 410,272 404,246 C 400,228 408,216 419,216 C 430,216 434,227 430,240 C 424,262 440,282 462,292"
+            fill="none" stroke="#8C8C84" stroke-width="16" stroke-linecap="round"/>
+      <path d="M 452,308 C 430,296 410,272 404,246 C 400,228 408,216 419,216 C 430,216 434,227 430,240 C 424,262 440,282 462,292"
+            fill="none" stroke="#FFFDF8" stroke-width="12.5" stroke-linecap="round"/>
+      <!-- 远侧后腿（浅） -->
+      <path d="M 466,330 C 462,358 455,382 448,398 C 444,407 450,414 459,414 L 478,414 C 484,410 484,398 482,386 C 480,368 480,348 480,332 Z"
+            fill="#F1F0EA" stroke="#A9A9A1" stroke-width="1.8"/>
+      <!-- 身体（背部略拱、腹部收，比扁椭圆更立体） -->
+      <path d="M 434,300 C 440,278 466,260 504,256 C 548,252 586,262 606,279 C 615,288 619,299 614,312 C 608,326 592,337 560,341 C 522,346 481,339 456,328 C 442,322 435,312 434,300 Z"
+            fill="#FFFDF8" stroke="#8C8C84" stroke-width="2.2" stroke-linejoin="round"/>
+      <!-- 腹部浅绒 -->
+      <path d="M 470,338 C 495,350 540,351 570,341 C 560,352 530,357 500,354 Z" fill="#F6EFE9" opacity="0.75"/>
+      <!-- 近侧后腿 -->
+      <path d="M 480,330 C 478,360 480,390 490,406 C 496,415 512,415 519,409 C 524,403 520,397 514,395 C 506,391 504,366 504,338 Z"
+            fill="#FFFDF8" stroke="#8C8C84" stroke-width="2.3" stroke-linejoin="round"/>
+      <!-- 近侧前腿（迈出） -->
+      <path d="M 590,316 C 600,348 618,378 640,396 C 648,403 661,404 668,399 C 674,394 672,386 665,383 C 650,375 634,352 622,326 Z"
+            fill="#FFFDF8" stroke="#8C8C84" stroke-width="2.3" stroke-linejoin="round"/>
+      <!-- 远侧前腿（浅） -->
+      <path d="M 582,318 C 590,346 602,368 616,384 C 622,391 632,391 637,386 C 641,381 637,376 632,373 C 622,365 614,344 608,324 Z"
+            fill="#F1F0EA" stroke="#A9A9A1" stroke-width="1.8"/>
+      <!-- 爪垫 -->
+      <circle cx="452" cy="410" r="3.6" fill="#F1C6CF"/><circle cx="504" cy="411" r="3.6" fill="#F1C6CF"/>
+      <circle cx="660" cy="396" r="3.6" fill="#F1C6CF"/><circle cx="632" cy="384" r="3" fill="#EBD9DE"/>
+      <!-- 头 -->
+      <ellipse cx="641" cy="271" rx="34" ry="30" fill="#FFFDF8" stroke="#8C8C84" stroke-width="2.2"/>
+      <!-- 耳朵（外白内粉） -->
+      <path d="M 619,251 L 614,224 L 637,245 Z" fill="#FFFDF8" stroke="#8C8C84" stroke-width="2.1" stroke-linejoin="round"/>
+      <path d="M 648,244 L 663,222 L 669,252 Z" fill="#FFFDF8" stroke="#8C8C84" stroke-width="2.1" stroke-linejoin="round"/>
+      <path d="M 622,248 L 619,234 L 631,246 Z" fill="#F4C2CD"/>
+      <path d="M 651,246 L 662,232 L 665,250 Z" fill="#F4C2CD"/>
+      <!-- 眼睛：睁开 + 高光 -->
+      <ellipse cx="652" cy="269" rx="3.4" ry="3.8" fill="#4A4A46"/>
+      <circle cx="653.2" cy="267.8" r="1.1" fill="#FFFFFF"/>
+      <ellipse cx="628" cy="269" rx="2.2" ry="3.2" fill="#4A4A46" opacity="0.18"/>
+      <!-- 鼻子 + 嘴 -->
+      <circle cx="669" cy="280" r="2.1" fill="#E896A2"/>
+      <path d="M 669,282 L 669,286 M 669,286 Q 665,290 661,286 M 669,286 Q 673,290 677,286"
+            fill="none" stroke="#9C7B79" stroke-width="1.2" stroke-linecap="round"/>
+      <!-- 胡须 -->
+      <g stroke="#BEBEB8" stroke-width="1" stroke-linecap="round">
+        <line x1="660" y1="279" x2="686" y2="274"/><line x1="660" y1="283" x2="687" y2="283"/>
+        <line x1="624" y1="279" x2="602" y2="274"/><line x1="624" y1="283" x2="601" y2="283"/>
+      </g>
+      <!-- 胸口浅绒 -->
+      <ellipse cx="620" cy="300" rx="11" ry="7" fill="#FFFFFF" opacity="0.85"/>
+    </g>
+
+    <!-- 草丛：一簇细叶 -->
+    <g id="grassTuft">
+      <path d="M 0,0 Q -5,-18 -10,-24 Q -3,-20 0,-8 Q 3,-22 10,-30 Q 6,-16 5,0 Z" fill="#88B95C"/>
+      <path d="M -12,0 Q -18,-13 -22,-17 Q -14,-14 -11,-3 Z" fill="#9BC96C"/>
+      <path d="M 8,0 Q 14,-14 19,-19 Q 12,-15 10,-3 Z" fill="#7FAE54"/>
+    </g>
+    <!-- 五瓣小花 -->
+    <g id="flower">
+      <circle cx="0" cy="-7" r="5"/><circle cx="7" cy="-2" r="5"/>
+      <circle cx="4" cy="6" r="5"/><circle cx="-4" cy="6" r="5"/><circle cx="-7" cy="-2" r="5"/>
+      <circle cx="0" cy="0" r="3.4" fill="#FFE9A3" stroke="none"/>
+    </g>
+  </defs>
+
+  <!-- 背景 -->
+  <rect width="1080" height="617" fill="#FFFFFF"/>
+
+  <!-- 远侧草地 -->
+  <path d="M 0,300 L 1080,300 L 1080,352 L 0,352 Z" fill="url(#grassFar)"/>
+  <!-- 小路（一直延伸到近侧，草地只覆盖两侧） -->
+  <path d="M 0,348 L 1080,348 L 1080,462 L 0,462 Z" fill="url(#roadGrad)"/>
+  <!-- 近侧草地（草坡从下缘升起，上缘是起伏草线，中间露出延续的路面） -->
+  <path d="M 0,470 L 0,440 Q 60,418 130,428 Q 210,410 300,426 Q 340,414 366,430 L 366,470 Z" fill="url(#grassNear)"/>
+  <path d="M 690,470 L 690,430 Q 740,412 820,424 Q 920,408 1010,426 Q 1050,418 1080,432 L 1080,470 Z" fill="url(#grassNear)"/>
+
+  <!-- 左侧绿树 -->
+  <g>
+    <!-- 树干 -->
+    <path d="M 84,160 L 94,160 L 96,312 L 82,312 Z" fill="#9A6647"/>
+    <!-- 分叉枝条 -->
+    <g fill="none" stroke="#9A6647" stroke-width="7" stroke-linecap="round">
+      <path d="M 90,228 L 58,196"/><path d="M 90,228 L 124,199"/><path d="M 90,248 L 70,226"/>
+    </g>
+    <!-- 树冠（四团叶） -->
+    <ellipse cx="90" cy="118" rx="43" ry="47" fill="#A3C469"/>
+    <ellipse cx="55" cy="180" rx="47" ry="41" fill="#A3C469"/>
+    <ellipse cx="126" cy="180" rx="44" ry="39" fill="#A3C469"/>
+    <ellipse cx="90" cy="162" rx="63" ry="49" fill="#A3C469"/>
+    <ellipse cx="74" cy="146" rx="18" ry="13" fill="#B4D17E" opacity="0.55"/>
+  </g>
+
+  <!-- 主猫地面阴影 -->
+  <ellipse cx="536" cy="404" rx="158" ry="9" fill="#5A5A50" opacity="0.16" filter="url(#softShadow)"/>
+
+  <!-- 主猫 -->
+  <use xlink:href="#catShape"/>
+
+  <!-- 左侧地面花草 -->
+  <g transform="translate(30,318)"><use xlink:href="#grassTuft"/><use xlink:href="#grassTuft" transform="translate(26,5) scale(0.8)"/><use xlink:href="#grassTuft" transform="translate(52,2) scale(1.1)"/></g>
+  <g transform="translate(120,330)"><use xlink:href="#flower" fill="#FFFFFF"/><use xlink:href="#flower" transform="translate(18,4) scale(0.8)" fill="#F6B8C6"/></g>
+  <path d="M 136,332 Q 140,322 144,330" fill="none" stroke="#F0A24B" stroke-width="2"/>
+  <circle cx="142" cy="326" r="3.5" fill="#F0A24B"/>
+
+  <!-- 右侧地面花草 -->
+  <g transform="translate(982,318)"><use xlink:href="#grassTuft"/><use xlink:href="#grassTuft" transform="translate(-24,4) scale(0.85)"/><use xlink:href="#grassTuft" transform="translate(20,2) scale(1.05)"/></g>
+  <g transform="translate(966,330)"><use xlink:href="#flower" transform="scale(0.85)" fill="#FFFFFF"/><use xlink:href="#flower" transform="translate(-16,3) scale(0.7)" fill="#F6B8C6"/></g>
+  <circle cx="1016" cy="316" r="4" fill="#F0A24B"/>
+  <path d="M 1016,320 Q 1020,332 1014,336" fill="none" stroke="#8DBF5C" stroke-width="2"/>
+
+  <!-- 近侧草丛点缀 -->
+  <g transform="translate(90,444)"><use xlink:href="#grassTuft" transform="scale(1.3)"/><use xlink:href="#grassTuft" transform="translate(38,2) scale(1.1)"/></g>
+  <g transform="translate(250,448)"><use xlink:href="#grassTuft" transform="scale(1.15)"/><use xlink:href="#grassTuft" transform="translate(32,3) scale(0.9)"/></g>
+  <g transform="translate(790,448)"><use xlink:href="#grassTuft" transform="scale(1.2)"/><use xlink:href="#grassTuft" transform="translate(36,2) scale(1)"/></g>
+  <g transform="translate(960,448)"><use xlink:href="#grassTuft" transform="scale(1.25)"/><use xlink:href="#grassTuft" transform="translate(34,3) scale(0.95)"/></g>
+</svg>

@@ -1,0 +1,794 @@
+{
+  "schemaVersion": "pinji-transit-review/1",
+  "coordinateSystem": "GCJ02",
+  "fieldVerified": false,
+  "sourceSha256": "8621cce1389a61345ca22e635fefe2fb424aa67112d519337fcdd5032f393509",
+  "schoolOutline": [
+    {
+      "latitude": 39.73895451,
+      "longitude": 116.16711173
+    },
+    {
+      "latitude": 39.73137986,
+      "longitude": 116.16713751
+    },
+    {
+      "latitude": 39.7313819,
+      "longitude": 116.16827668
+    },
+    {
+      "latitude": 39.73123752,
+      "longitude": 116.16829003
+    },
+    {
+      "latitude": 39.73068292,
+      "longitude": 116.16824227
+    },
+    {
+      "latitude": 39.73069294,
+      "longitude": 116.16727692
+    },
+    {
+      "latitude": 39.73059426,
+      "longitude": 116.16711379
+    },
+    {
+      "latitude": 39.72575586,
+      "longitude": 116.16708299
+    },
+    {
+      "latitude": 39.72576561,
+      "longitude": 116.1722505
+    },
+    {
+      "latitude": 39.72594246,
+      "longitude": 116.17252327
+    },
+    {
+      "latitude": 39.73078906,
+      "longitude": 116.17243831
+    },
+    {
+      "latitude": 39.7308305,
+      "longitude": 116.17233135
+    },
+    {
+      "latitude": 39.73088587,
+      "longitude": 116.17795712
+    },
+    {
+      "latitude": 39.73555461,
+      "longitude": 116.17795236
+    },
+    {
+      "latitude": 39.73577773,
+      "longitude": 116.17773312
+    },
+    {
+      "latitude": 39.73668158,
+      "longitude": 116.17297891
+    },
+    {
+      "latitude": 39.73683879,
+      "longitude": 116.17271688
+    },
+    {
+      "latitude": 39.73859148,
+      "longitude": 116.1727278
+    },
+    {
+      "latitude": 39.73859616,
+      "longitude": 116.17243366
+    },
+    {
+      "latitude": 39.73865421,
+      "longitude": 116.17226253
+    },
+    {
+      "latitude": 39.73873711,
+      "longitude": 116.17216726
+    },
+    {
+      "latitude": 39.73879721,
+      "longitude": 116.1720175
+    },
+    {
+      "latitude": 39.73906385,
+      "longitude": 116.17049021
+    },
+    {
+      "latitude": 39.73903295,
+      "longitude": 116.16712089
+    }
+  ],
+  "overviewAssetKey": "school-overview",
+  "rooms": [
+    {
+      "zone": "NORTH",
+      "outline": [
+        {
+          "latitude": 39.73895495,
+          "longitude": 116.16712884
+        },
+        {
+          "latitude": 39.7389999,
+          "longitude": 116.17070138
+        },
+        {
+          "latitude": 39.73886424,
+          "longitude": 116.17158112
+        },
+        {
+          "latitude": 39.73870855,
+          "longitude": 116.17217744
+        },
+        {
+          "latitude": 39.73858864,
+          "longitude": 116.17234856
+        },
+        {
+          "latitude": 39.73820716,
+          "longitude": 116.17235118
+        },
+        {
+          "latitude": 39.7380029,
+          "longitude": 116.17241533
+        },
+        {
+          "latitude": 39.73782138,
+          "longitude": 116.17245275
+        },
+        {
+          "latitude": 39.73618731,
+          "longitude": 116.1724473
+        },
+        {
+          "latitude": 39.73409018,
+          "longitude": 116.17243901
+        },
+        {
+          "latitude": 39.73209195,
+          "longitude": 116.17243341
+        },
+        {
+          "latitude": 39.73197232,
+          "longitude": 116.17244676
+        },
+        {
+          "latitude": 39.73180123,
+          "longitude": 116.1724093
+        },
+        {
+          "latitude": 39.7316033,
+          "longitude": 116.17238789
+        },
+        {
+          "latitude": 39.73135998,
+          "longitude": 116.17237181
+        },
+        {
+          "latitude": 39.73128186,
+          "longitude": 116.1722862
+        },
+        {
+          "latitude": 39.73128546,
+          "longitude": 116.17035289
+        },
+        {
+          "latitude": 39.73128711,
+          "longitude": 116.16945976
+        },
+        {
+          "latitude": 39.73128096,
+          "longitude": 116.16832328
+        },
+        {
+          "latitude": 39.73142739,
+          "longitude": 116.16831795
+        },
+        {
+          "latitude": 39.73141715,
+          "longitude": 116.16716007
+        },
+        {
+          "latitude": 39.73525814,
+          "longitude": 116.16714615
+        }
+      ],
+      "vectorAssetKey": "north"
+    },
+    {
+      "zone": "EAST",
+      "outline": [
+        {
+          "latitude": 39.73665425,
+          "longitude": 116.17299847
+        },
+        {
+          "latitude": 39.73575043,
+          "longitude": 116.17773396
+        },
+        {
+          "latitude": 39.73554801,
+          "longitude": 116.17790774
+        },
+        {
+          "latitude": 39.733756,
+          "longitude": 116.17787541
+        },
+        {
+          "latitude": 39.73148763,
+          "longitude": 116.17785908
+        },
+        {
+          "latitude": 39.73148042,
+          "longitude": 116.17290956
+        },
+        {
+          "latitude": 39.73196098,
+          "longitude": 116.17283743
+        },
+        {
+          "latitude": 39.73250952,
+          "longitude": 116.1728375
+        },
+        {
+          "latitude": 39.73377362,
+          "longitude": 116.17283766
+        },
+        {
+          "latitude": 39.73486243,
+          "longitude": 116.17283512
+        },
+        {
+          "latitude": 39.73599039,
+          "longitude": 116.17283527
+        },
+        {
+          "latitude": 39.73657032,
+          "longitude": 116.17283802
+        }
+      ],
+      "vectorAssetKey": "east"
+    },
+    {
+      "zone": "SOUTH",
+      "outline": [
+        {
+          "latitude": 39.73068068,
+          "longitude": 116.16727919
+        },
+        {
+          "latitude": 39.73058608,
+          "longitude": 116.16713478
+        },
+        {
+          "latitude": 39.72579298,
+          "longitude": 116.16713149
+        },
+        {
+          "latitude": 39.72577937,
+          "longitude": 116.17005692
+        },
+        {
+          "latitude": 39.72579422,
+          "longitude": 116.17205441
+        },
+        {
+          "latitude": 39.72580008,
+          "longitude": 116.17222822
+        },
+        {
+          "latitude": 39.72596668,
+          "longitude": 116.17247425
+        },
+        {
+          "latitude": 39.72800231,
+          "longitude": 116.17242905
+        },
+        {
+          "latitude": 39.72941103,
+          "longitude": 116.17240244
+        },
+        {
+          "latitude": 39.73021122,
+          "longitude": 116.17238382
+        },
+        {
+          "latitude": 39.7307144,
+          "longitude": 116.17238656
+        },
+        {
+          "latitude": 39.73073917,
+          "longitude": 116.17237854
+        },
+        {
+          "latitude": 39.73079294,
+          "longitude": 116.17229298
+        },
+        {
+          "latitude": 39.73079363,
+          "longitude": 116.17192397
+        },
+        {
+          "latitude": 39.73079097,
+          "longitude": 116.17003076
+        },
+        {
+          "latitude": 39.73080455,
+          "longitude": 116.16826054
+        },
+        {
+          "latitude": 39.73066639,
+          "longitude": 116.16825518
+        }
+      ],
+      "vectorAssetKey": "south"
+    }
+  ],
+  "doors": [
+    {
+      "id": "flyover_north_south",
+      "firstZone": "NORTH",
+      "secondZone": "SOUTH",
+      "firstSide": [
+        {
+          "latitude": 39.73126249,
+          "longitude": 116.16833631
+        },
+        {
+          "latitude": 39.73136766,
+          "longitude": 116.16833632
+        },
+        {
+          "latitude": 39.73136536,
+          "longitude": 116.16958243
+        },
+        {
+          "latitude": 39.73126019,
+          "longitude": 116.16958242
+        }
+      ],
+      "secondSide": [
+        {
+          "latitude": 39.73066652,
+          "longitude": 116.16832554
+        },
+        {
+          "latitude": 39.73079851,
+          "longitude": 116.16832555
+        },
+        {
+          "latitude": 39.73079617,
+          "longitude": 116.16959038
+        },
+        {
+          "latitude": 39.73066419,
+          "longitude": 116.16959037
+        }
+      ],
+      "transitOutline": [
+        {
+          "latitude": 39.73077331,
+          "longitude": 116.16929097
+        },
+        {
+          "latitude": 39.73077356,
+          "longitude": 116.16915716
+        },
+        {
+          "latitude": 39.73128105,
+          "longitude": 116.16915723
+        },
+        {
+          "latitude": 39.7312808,
+          "longitude": 116.16929103
+        }
+      ]
+    }
+  ],
+  "passages": [
+    {
+      "id": "internal",
+      "outlines": [
+        [
+          {
+            "latitude": 39.73411504,
+            "longitude": 116.17280324
+          },
+          {
+            "latitude": 39.73411565,
+            "longitude": 116.17247649
+          },
+          {
+            "latitude": 39.73654369,
+            "longitude": 116.17247679
+          },
+          {
+            "latitude": 39.73654308,
+            "longitude": 116.17280355
+          }
+        ],
+        [
+          {
+            "latitude": 39.73386544,
+            "longitude": 116.17278717
+          },
+          {
+            "latitude": 39.733866,
+            "longitude": 116.17248446
+          },
+          {
+            "latitude": 39.73202995,
+            "longitude": 116.17248423
+          },
+          {
+            "latitude": 39.73202938,
+            "longitude": 116.17278694
+          }
+        ],
+        [
+          {
+            "latitude": 39.73385089,
+            "longitude": 116.17284868
+          },
+          {
+            "latitude": 39.73385167,
+            "longitude": 116.17242877
+          },
+          {
+            "latitude": 39.73413251,
+            "longitude": 116.1724288
+          },
+          {
+            "latitude": 39.73413173,
+            "longitude": 116.17284871
+          }
+        ],
+        [
+          {
+            "latitude": 39.73693578,
+            "longitude": 116.17239172
+          },
+          {
+            "latitude": 39.7369352,
+            "longitude": 116.17270462
+          },
+          {
+            "latitude": 39.73678258,
+            "longitude": 116.17270466
+          },
+          {
+            "latitude": 39.73664175,
+            "longitude": 116.17300415
+          },
+          {
+            "latitude": 39.73654925,
+            "longitude": 116.17282762
+          },
+          {
+            "latitude": 39.7364874,
+            "longitude": 116.17280354
+          },
+          {
+            "latitude": 39.73648392,
+            "longitude": 116.17246386
+          },
+          {
+            "latitude": 39.73672526,
+            "longitude": 116.17246657
+          },
+          {
+            "latitude": 39.73672338,
+            "longitude": 116.17238901
+          }
+        ],
+        [
+          {
+            "latitude": 39.73171161,
+            "longitude": 116.17281899
+          },
+          {
+            "latitude": 39.73171231,
+            "longitude": 116.17244722
+          },
+          {
+            "latitude": 39.73202821,
+            "longitude": 116.17244726
+          },
+          {
+            "latitude": 39.73202752,
+            "longitude": 116.17281903
+          }
+        ]
+      ],
+      "portals": [
+        {
+          "id": "door_north_east_1:NORTH",
+          "zone": "NORTH",
+          "side": [
+            {
+              "latitude": 39.73387709,
+              "longitude": 116.17230527
+            },
+            {
+              "latitude": 39.73409568,
+              "longitude": 116.1723053
+            },
+            {
+              "latitude": 39.73409541,
+              "longitude": 116.17244702
+            },
+            {
+              "latitude": 39.73387682,
+              "longitude": 116.17244699
+            }
+          ],
+          "minInteriorDepthMeters": 0
+        },
+        {
+          "id": "door_north_east_1:EAST",
+          "zone": "EAST",
+          "side": [
+            {
+              "latitude": 39.73389054,
+              "longitude": 116.17283472
+            },
+            {
+              "latitude": 39.73410087,
+              "longitude": 116.17283475
+            },
+            {
+              "latitude": 39.73410065,
+              "longitude": 116.1729524
+            },
+            {
+              "latitude": 39.73389032,
+              "longitude": 116.17295238
+            }
+          ],
+          "minInteriorDepthMeters": 0
+        },
+        {
+          "id": "door_north_east_2:NORTH",
+          "zone": "NORTH",
+          "side": [
+            {
+              "latitude": 39.73673972,
+              "longitude": 116.17245319
+            },
+            {
+              "latitude": 39.73674006,
+              "longitude": 116.17227081
+            },
+            {
+              "latitude": 39.73692803,
+              "longitude": 116.17227083
+            },
+            {
+              "latitude": 39.73692769,
+              "longitude": 116.17245322
+            }
+          ],
+          "minInteriorDepthMeters": 0
+        },
+        {
+          "id": "door_north_east_2:EAST",
+          "zone": "EAST",
+          "side": [
+            {
+              "latitude": 39.73665878,
+              "longitude": 116.17298752
+            },
+            {
+              "latitude": 39.73656838,
+              "longitude": 116.17281103
+            },
+            {
+              "latitude": 39.73646526,
+              "longitude": 116.17281903
+            },
+            {
+              "latitude": 39.73655358,
+              "longitude": 116.17300355
+            }
+          ],
+          "minInteriorDepthMeters": 0
+        },
+        {
+          "id": "door_north_east_3:NORTH",
+          "zone": "NORTH",
+          "side": [
+            {
+              "latitude": 39.73175885,
+              "longitude": 116.17230243
+            },
+            {
+              "latitude": 39.73199394,
+              "longitude": 116.17230246
+            },
+            {
+              "latitude": 39.73199365,
+              "longitude": 116.17245755
+            },
+            {
+              "latitude": 39.73175856,
+              "longitude": 116.17245752
+            }
+          ],
+          "minInteriorDepthMeters": 0
+        },
+        {
+          "id": "door_north_east_3:EAST",
+          "zone": "EAST",
+          "side": [
+            {
+              "latitude": 39.73176162,
+              "longitude": 116.17280245
+            },
+            {
+              "latitude": 39.73197403,
+              "longitude": 116.17280248
+            },
+            {
+              "latitude": 39.73197376,
+              "longitude": 116.17294687
+            },
+            {
+              "latitude": 39.73176135,
+              "longitude": 116.17294684
+            }
+          ],
+          "minInteriorDepthMeters": 0
+        }
+      ]
+    },
+    {
+      "id": "external",
+      "outlines": [
+        [
+          {
+            "latitude": 39.73145817,
+            "longitude": 116.17485169
+          },
+          {
+            "latitude": 39.73145934,
+            "longitude": 116.17532777
+          },
+          {
+            "latitude": 39.73117259,
+            "longitude": 116.17532243
+          },
+          {
+            "latitude": 39.73088995,
+            "longitude": 116.17532498
+          },
+          {
+            "latitude": 39.73086459,
+            "longitude": 116.17037708
+          },
+          {
+            "latitude": 39.73121105,
+            "longitude": 116.17037177
+          },
+          {
+            "latitude": 39.73124025,
+            "longitude": 116.17468262
+          },
+          {
+            "latitude": 39.73146054,
+            "longitude": 116.17468854
+          }
+        ],
+        [
+          {
+            "latitude": 39.73143996,
+            "longitude": 116.17485661
+          },
+          {
+            "latitude": 39.73156369,
+            "longitude": 116.17485663
+          },
+          {
+            "latitude": 39.73156317,
+            "longitude": 116.1751374
+          },
+          {
+            "latitude": 39.73143943,
+            "longitude": 116.17513738
+          }
+        ],
+        [
+          {
+            "latitude": 39.73079924,
+            "longitude": 116.1697644
+          },
+          {
+            "latitude": 39.73079809,
+            "longitude": 116.17038492
+          },
+          {
+            "latitude": 39.73128288,
+            "longitude": 116.17038498
+          },
+          {
+            "latitude": 39.73128403,
+            "longitude": 116.16976446
+          }
+        ]
+      ],
+      "portals": [
+        {
+          "id": "door_east:EAST",
+          "zone": "EAST",
+          "side": [
+            {
+              "latitude": 39.73156369,
+              "longitude": 116.17485663
+            },
+            {
+              "latitude": 39.73156317,
+              "longitude": 116.1751374
+            },
+            {
+              "latitude": 39.73148366529121,
+              "longitude": 116.17513738714972
+            },
+            {
+              "latitude": 39.731483256291384,
+              "longitude": 116.17485661699851
+            }
+          ],
+          "minInteriorDepthMeters": 3
+        },
+        {
+          "id": "door_north_south:NORTH",
+          "zone": "NORTH",
+          "side": [
+            {
+              "latitude": 39.73122054,
+              "longitude": 116.16983645
+            },
+            {
+              "latitude": 39.73142057,
+              "longitude": 116.16983647
+            },
+            {
+              "latitude": 39.73141968,
+              "longitude": 116.1703178
+            },
+            {
+              "latitude": 39.73121964,
+              "longitude": 116.17031777
+            }
+          ],
+          "minInteriorDepthMeters": 0
+        },
+        {
+          "id": "door_north_south:SOUTH",
+          "zone": "SOUTH",
+          "side": [
+            {
+              "latitude": 39.73067002,
+              "longitude": 116.16978022
+            },
+            {
+              "latitude": 39.73085975,
+              "longitude": 116.16978025
+            },
+            {
+              "latitude": 39.73085868,
+              "longitude": 116.17035516
+            },
+            {
+              "latitude": 39.73066896,
+              "longitude": 116.17035514
+            }
+          ],
+          "minInteriorDepthMeters": 0
+        }
+      ]
+    }
+  ],
+  "eastBoundaryWgsNote": "All coordinates GCJ02. 3m campus-depth confirmation, boundary alone is not an event."
+}

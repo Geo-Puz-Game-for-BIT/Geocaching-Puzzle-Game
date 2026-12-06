@@ -1,5 +1,6 @@
 package com.bitse.geotreasure.data.remote
 
+import com.bitse.geotreasure.core.account.AuthTokenProvider
 import com.bitse.geotreasure.core.checkin.CheckInQueryResult
 import com.bitse.geotreasure.core.model.CheckInChallenge
 import com.bitse.geotreasure.core.model.CheckInReceipt
@@ -39,11 +40,18 @@ class CheckInApiException(
  */
 class CheckInApi(
     private val baseUrl: String,
-    private val authToken: String,
+    private val authProvider: AuthTokenProvider,
     private val client: OkHttpClient = defaultClient(),
     private val gson: Gson = Gson(),
 ) {
     private val rootUrl = normalizedApiBaseUrl(baseUrl)
+
+    /** 每次请求取当前有效 token，未登录/失效即抛 AUTH_REQUIRED。 */
+    private fun authorizationHeader(): String {
+        val token = authProvider.currentToken()
+            ?: throw CheckInApiException("AUTH_REQUIRED", false, "未登录或会话失效")
+        return "Bearer $token"
+    }
 
     fun uploadPhoto(
         photoFile: File,
@@ -57,7 +65,7 @@ class CheckInApi(
         val response = execute(
             Request.Builder()
                 .url("$rootUrl/checkin-photos")
-                .header("Authorization", "Bearer $authToken")
+                .header("Authorization", authorizationHeader())
                 .header("X-Challenge-Id", challengeId)
                 .header("X-Attempt-Id", attemptId)
                 .post(body)
@@ -72,7 +80,7 @@ class CheckInApi(
         val response = execute(
             Request.Builder()
                 .url("$rootUrl/checkin-challenges")
-                .header("Authorization", "Bearer $authToken")
+                .header("Authorization", authorizationHeader())
                 .header("X-Attempt-Id", attemptId)
                 .post(json.toRequestBody("application/json; charset=utf-8".toMediaType()))
                 .build(),
@@ -87,7 +95,7 @@ class CheckInApi(
         val response = execute(
             Request.Builder()
                 .url("$rootUrl/checkins")
-                .header("Authorization", "Bearer $authToken")
+                .header("Authorization", authorizationHeader())
                 .header("Idempotency-Key", idempotencyKey)
                 .post(json.toRequestBody("application/json; charset=utf-8".toMediaType()))
                 .build(),
@@ -115,7 +123,7 @@ class CheckInApi(
                     URLEncoder.encode(attemptId, Charsets.UTF_8.name())
                 }",
             )
-            .header("Authorization", "Bearer $authToken")
+            .header("Authorization", authorizationHeader())
             .get()
             .build()
         return try {
@@ -145,7 +153,7 @@ class CheckInApi(
         val response = execute(
             Request.Builder()
                 .url("$rootUrl/checkin-photos/$encodedId")
-                .header("Authorization", "Bearer $authToken")
+                .header("Authorization", authorizationHeader())
                 .delete()
                 .build(),
         )

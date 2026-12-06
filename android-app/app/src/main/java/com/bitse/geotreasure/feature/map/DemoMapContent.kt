@@ -2,17 +2,16 @@ package com.bitse.geotreasure.feature.map
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.MyLocation
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -22,22 +21,16 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.remember
-import com.bitse.geotreasure.core.model.CampusZone
 import com.bitse.geotreasure.core.model.CheckInArea
 import com.bitse.geotreasure.core.model.CircularCheckInArea
 import com.bitse.geotreasure.core.model.FogOfWarRules
 import com.bitse.geotreasure.core.model.Landmark
 import com.bitse.geotreasure.core.model.MapRenderState
 import com.bitse.geotreasure.core.model.PolygonCheckInArea
-import com.bitse.geotreasure.core.model.campusRevealBlocks
-import com.bitse.geotreasure.core.location.offsetPoint
 
 @Composable
 fun DemoMapContent(
@@ -49,7 +42,6 @@ fun DemoMapContent(
     val projection = remember(state.landmarks) {
         state.landmarks.takeIf { it.isNotEmpty() }?.let(::DemoMapProjection)
     }
-    val revealBlocks = remember(state.landmarks) { campusRevealBlocks(state.landmarks) }
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
@@ -102,51 +94,59 @@ fun DemoMapContent(
             )
         }
 
+        // P01 迷雾 v4（E「连续云层·步行开雾」）：云纹 + 软件遮罩。
+        // 演示地图静态不滑动，由投影合成地理锚定帧（锚点=投影原点，ppm 取画面尺寸/跨度）；
+        // 演示路径 marker 由 Compose 画在本层之上，无需开小孔
+        if (!state.debugRevealAll) {
+            val demoGeoFrame = projection?.let { p ->
+                val position = p.position(p.originPoint)
+                FogGeoFrame(
+                    originScreen = Offset(
+                        position.xFraction * constraints.maxWidth,
+                        position.yFraction * constraints.maxHeight,
+                    ),
+                    pxPerMeter = (constraints.maxWidth / p.eastSpanMeters).toFloat(),
+                    pxPerMeterY = (constraints.maxHeight / p.northSpanMeters).toFloat(),
+                )
+            }
+            FogOverlay(
+                landmarks = state.landmarks,
+                completedLandmarkIds = state.completedLandmarkIds,
+                exploredCenters = state.exploredCenters,
+                liveScoutCenter = state.liveScoutCenter,
+                holeScreenPos = { landmark ->
+                    projection?.position(landmark.point)?.let { position ->
+                        Offset(position.xFraction * constraints.maxWidth, position.yFraction * constraints.maxHeight)
+                    }
+                },
+                geoFrame = demoGeoFrame,
+                geoAnchor = projection?.originPoint,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+
         BoxWithConstraints(Modifier.fillMaxSize()) {
+            // P01 地标标记（对齐原型 dropPin）：倒立水滴锚点=地标坐标，已打卡绿底白勾 / 未打卡绿底白问号
             state.landmarks.filter { it.id in state.visibleLandmarkIds }.forEach { landmark ->
                 val position = projection?.position(landmark.point) ?: return@forEach
                 DemoLandmarkMarker(
                     landmark = landmark,
                     selected = landmark.id == state.selectedLandmarkId,
-                    color = landmark.campusZone.markerColor(),
+                    isDone = landmark.id in state.completedLandmarkIds,
                     onClick = { onLandmarkSelected(landmark.id) },
                     modifier = Modifier.offset(
-                        x = maxWidth * position.xFraction - 24.dp,
-                        y = maxHeight * position.yFraction - 24.dp,
+                        x = maxWidth * position.xFraction - 17.dp,
+                        y = maxHeight * position.yFraction - 32.4.dp,
                     ),
                 )
             }
         }
-        Canvas(
-            Modifier
-                .fillMaxSize()
-                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
-        ) {
-            if (!state.debugRevealAll) {
-                drawRect(color = Color(0x66343A40))
+        // 旧深灰迷雾已由 FogOverlay（卡通云层）替代；此画布仅保留侦查圈调试环
+        Canvas(Modifier.fillMaxSize()) {
+            if (state.debugShowScoutRange) {
                 projection?.let { mapProjection ->
-                    state.exploredCenters.forEach { explored ->
-                        val position = mapProjection.position(explored)
-                        val radius = mapProjection.radiusFractions(FogOfWarRules.SCOUT_RADIUS_METERS)
-                        drawOval(
-                            color = Color.Transparent,
-                            topLeft = Offset(size.width * (position.xFraction - radius.xFraction), size.height * (position.yFraction - radius.yFraction)),
-                            size = Size(size.width * radius.xFraction * 2, size.height * radius.yFraction * 2),
-                            blendMode = BlendMode.Clear,
-                        )
-                    }
                     state.liveScoutCenter?.let { center ->
                         val position = mapProjection.position(center)
-                        val radius = mapProjection.radiusFractions(FogOfWarRules.SCOUT_RADIUS_METERS)
-                        drawOval(
-                            color = Color.Transparent,
-                            topLeft = Offset(size.width * (position.xFraction - radius.xFraction), size.height * (position.yFraction - radius.yFraction)),
-                            size = Size(size.width * radius.xFraction * 2, size.height * radius.yFraction * 2),
-                            blendMode = BlendMode.Clear,
-                        )
-                    }
-                    if (state.debugShowScoutRange && state.liveScoutCenter != null) {
-                        val position = mapProjection.position(state.liveScoutCenter)
                         val radius = mapProjection.radiusFractions(FogOfWarRules.SCOUT_RADIUS_METERS)
                         drawOval(
                             color = Color(0xCC66D7B0),
@@ -154,44 +154,6 @@ fun DemoMapContent(
                             size = Size(size.width * radius.xFraction * 2, size.height * radius.yFraction * 2),
                             style = Stroke(width = 3.dp.toPx()),
                         )
-                    }
-                }
-                revealBlocks.filter { it.landmarkId in state.completedLandmarkIds }.forEach { block ->
-                    val mapProjection = projection ?: return@forEach
-                    val path = Path()
-                    block.vertices.forEachIndexed { index, vertex ->
-                        val position = mapProjection.position(vertex)
-                        val x = size.width * position.xFraction
-                        val y = size.height * position.yFraction
-                        if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                    }
-                    path.close()
-                    drawPath(path, color = Color.Transparent, blendMode = BlendMode.Clear)
-                }
-                state.landmarks.filter { it.id in state.revealedLandmarkIds }.forEach { landmark ->
-                    val mapProjection = projection ?: return@forEach
-                    when (val area = landmark.checkInArea) {
-                        is CircularCheckInArea -> {
-                            val position = mapProjection.position(landmark.point)
-                            val radius = mapProjection.radiusFractions(area.radiusMeters)
-                            drawOval(
-                                color = Color.Transparent,
-                                topLeft = Offset(size.width * (position.xFraction - radius.xFraction), size.height * (position.yFraction - radius.yFraction)),
-                                size = Size(size.width * radius.xFraction * 2, size.height * radius.yFraction * 2),
-                                blendMode = BlendMode.Clear,
-                            )
-                        }
-                        is PolygonCheckInArea -> {
-                            val path = Path()
-                            area.vertices.forEachIndexed { index, offset ->
-                                val position = mapProjection.position(offsetPoint(landmark.point, offset))
-                                val x = size.width * position.xFraction
-                                val y = size.height * position.yFraction
-                                if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                            }
-                            path.close()
-                            drawPath(path, color = Color.Transparent, blendMode = BlendMode.Clear)
-                        }
                     }
                 }
             }
@@ -215,26 +177,32 @@ fun DemoMapContent(
 private fun DemoLandmarkMarker(
     landmark: Landmark,
     selected: Boolean,
-    color: Color,
+    isDone: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val areaColor = MaterialTheme.colorScheme.primary
     Box(
         modifier = modifier.size(96.dp),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.TopStart,
     ) {
         if (selected) {
+            // 选中态：打卡区域高亮圈（水滴尖端锚点在地标坐标上，圈心落在 32.4dp 尖端处）
             DemoCheckInArea(
                 area = landmark.checkInArea,
-                color = color,
-                modifier = Modifier.fillMaxSize(),
+                color = areaColor,
+                modifier = Modifier
+                    .offset(x = 17.dp - 48.dp, y = 32.4.dp - 48.dp)
+                    .size(96.dp),
             )
         }
-        MapMarkerButton(
-            landmark = landmark,
-            selected = selected,
-            color = color,
-            onClick = onClick,
+        LandmarkPin(
+            isDone = isDone,
+            modifier = Modifier.clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick,
+            ),
         )
     }
 }
@@ -278,29 +246,3 @@ private fun DemoCheckInArea(
     }
 }
 
-@Composable
-private fun MapMarkerButton(
-    landmark: Landmark,
-    selected: Boolean,
-    color: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    FilledIconButton(
-        onClick = onClick,
-        modifier = modifier.size(if (selected) 52.dp else 44.dp),
-        colors = IconButtonDefaults.filledIconButtonColors(
-            containerColor = if (selected) MaterialTheme.colorScheme.secondary else color,
-            contentColor = Color.White,
-        ),
-    ) {
-        Icon(Icons.Rounded.LocationOn, contentDescription = "选择${landmark.name}")
-    }
-}
-
-@Composable
-private fun CampusZone.markerColor(): Color = when (this) {
-    CampusZone.NORTH -> MaterialTheme.colorScheme.primary
-    CampusZone.EAST -> MaterialTheme.colorScheme.tertiary
-    CampusZone.SOUTH -> MaterialTheme.colorScheme.secondary
-}

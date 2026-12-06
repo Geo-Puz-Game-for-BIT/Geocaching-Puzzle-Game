@@ -1,0 +1,23 @@
+meta {
+  name: Logout account
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{API_BASE_URL}}/auth/logout
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{ACCOUNT_TOKEN}}
+}
+
+tests {
+  test("Logout is idempotent and has no JSON body", function () {
+    expect(res.getStatus()).to.equal(204);
+    expect(res.getHeader("x-request-id")).to.be.a("string");
+    expect(res.getBody()).to.equal("");
+  });
+}

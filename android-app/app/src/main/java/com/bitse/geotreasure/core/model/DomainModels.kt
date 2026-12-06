@@ -37,6 +37,8 @@ data class LocationSample(
     val source: LocationSourceKind = LocationSourceKind.UNKNOWN,
     val elapsedRealtimeNanos: Long? = null,
     val submittedElapsedRealtimeNanos: Long? = null,
+    /** Device course in degrees clockwise from true north; null when unavailable/stationary. */
+    val bearingDegrees: Float? = null,
 )
 
 enum class LocationSourceKind {
@@ -193,6 +195,8 @@ data class MapRenderState(
     val selectedLandmarkId: String?,
     val exploredCenters: List<GeoPoint> = emptyList(),
     val liveScoutCenter: GeoPoint? = null,
+    /** Live player course in degrees clockwise from north; drives the new arrow icon rotation. */
+    val playerBearingDegrees: Float? = null,
     val revealedLandmarkIds: Set<String> = emptySet(),
     val visibleLandmarkIds: Set<String> = emptySet(),
     val completedLandmarkIds: Set<String> = emptySet(),
