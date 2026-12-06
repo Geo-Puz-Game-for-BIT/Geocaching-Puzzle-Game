@@ -46,6 +46,7 @@ import com.amap.api.maps.model.BitmapDescriptorFactory
 import com.bitse.geotreasure.core.map.AmapMapAdapter
 import com.bitse.geotreasure.core.map.AmapRenderLocationSource
 import com.bitse.geotreasure.core.map.CampusArtworkCatalog
+import com.bitse.geotreasure.core.map.PlayerLocationIcon
 import com.bitse.geotreasure.core.model.GeoPoint
 import com.bitse.geotreasure.core.model.MapEvent
 import com.bitse.geotreasure.core.model.MapRenderState
@@ -65,7 +66,6 @@ fun AmapMapContent(
     onEvent: (MapEvent) -> Unit,
     modifier: Modifier = Modifier,
     onMarkerScreens: (Map<String, Offset>) -> Unit = {},
-    onPlayerScreen: (Offset?) -> Unit = {},
     onFogFrame: (FogGeoFrame) -> Unit = {},
     experience: MapExperienceState? = null,
     cameraController: MapExperienceController? = null,
@@ -80,7 +80,9 @@ fun AmapMapContent(
         BoundedMapView(context).apply { onCreate(Bundle()) }
     }
     val locationSource = remember { AmapRenderLocationSource() }
-    val adapter = remember(mapView, locationSource) { AmapMapAdapter(mapView.map, locationSource) }
+    val adapter = remember(mapView, locationSource) {
+        AmapMapAdapter(mapView.map, locationSource, PlayerLocationIcon.create(context))
+    }
     var loaded by remember { mutableStateOf(false) }
     var pendingCamera by remember { mutableStateOf<com.bitse.geotreasure.core.map.CameraIntent?>(null) }
     var appliedCameraId by remember { mutableStateOf<com.bitse.geotreasure.core.map.MapCommandId?>(null) }
@@ -122,12 +124,11 @@ fun AmapMapContent(
             }
         }
         onMarkerScreens(screens)
-        // 玩家定位屏幕坐标：与实时揭雾圆共用同一 adapter 投影，缩放/旋转/拖动始终对齐。
+        // 此投影仅供边界遮罩的实时孔使用；玩家图标由高德定位图层绘制。
         val player = latestState.liveScoutCenter?.let { live ->
             adapter.screenPoint(live)?.let { p -> Offset(p.first, p.second) }
         }
         playerScreen = player
-        onPlayerScreen(player)
         // 地理锚定帧：锚点 = 地标包围盒中心；pxPerMeter 用东向 500m 参考点实测投影求出；
         // bearingDegrees = 该东向参考向量的屏幕方向角（地图旋转手势会实时改变它，迷雾随之旋转）
         val anchor = fogAnchorPoint(latestState.landmarks)

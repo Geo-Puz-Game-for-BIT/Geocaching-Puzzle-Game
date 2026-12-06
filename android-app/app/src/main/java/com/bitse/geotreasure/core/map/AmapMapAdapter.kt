@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 internal class AmapMapAdapter(
     private val map: AMap,
     private val locationSource: AmapRenderLocationSource,
+    private val playerLocationIcon: BitmapDescriptor,
 ) : MapAdapter {
     private val events = MutableSharedFlow<MapEvent>(extraBufferCapacity = 8)
     private val artworkOverlay = CampusArtworkOverlay(map)
@@ -189,13 +190,15 @@ internal class AmapMapAdapter(
     init {
         map.setLocationSource(locationSource)
         map.myLocationStyle = MyLocationStyle()
+            .myLocationIcon(playerLocationIcon)
+            .anchor(0.5f, 0.5f)
             .myLocationType(MyLocationStyle.LOCATION_TYPE_LOCATION_ROTATE_NO_CENTER)
             .radiusFillColor(Color.TRANSPARENT)
             .strokeColor(Color.TRANSPARENT)
             .strokeWidth(0f)
             .interval(LOCATION_INTERVAL_MILLIS)
-            // 新玩家图标由 Compose 绘制在雾层之上；隐藏 SDK 原生蓝箭头避免被雾盖住/双图标。
-            .showMyLocation(false)
+            // 使用高德唯一的定位图层：自有箭头素材，朝向由 SDK 处理，镜头仍由 B 控制。
+            .showMyLocation(true)
         map.isMyLocationEnabled = true
         map.uiSettings.isZoomControlsEnabled = false
         map.uiSettings.isCompassEnabled = true
@@ -464,6 +467,7 @@ internal class AmapMapAdapter(
         artworkOverlay.clear()
         map.isMyLocationEnabled = false
         locationSource.deactivate()
+        playerLocationIcon.recycle()
         landmarkOverlays.values.forEach(LandmarkOverlay::remove)
         landmarkOverlays.clear()
         scoutCircle?.remove()

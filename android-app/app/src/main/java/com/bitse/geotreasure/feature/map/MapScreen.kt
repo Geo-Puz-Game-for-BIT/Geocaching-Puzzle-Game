@@ -233,7 +233,6 @@ fun MapScreen(
         // P01 迷雾（高德路径）：AMap 原生 marker 的屏幕坐标 + 地理锚定帧，供 FogOverlay 开孔与云场跟随地图
         var amapMarkerScreens by remember { mutableStateOf<Map<String, Offset>>(emptyMap()) }
         var amapFogFrame by remember { mutableStateOf<FogGeoFrame?>(null) }
-        var amapPlayerScreen by remember { mutableStateOf<Offset?>(null) }
         if (!experienceState.account.canReadMap) {
             Column(Modifier.align(Alignment.Center).padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally) {
                 Text("登录后可查看地图；账号锁定或失效时暂停地图访问")
@@ -256,7 +255,6 @@ fun MapScreen(
                 onMapSize = { w,h -> mapWidth=w;mapHeight=h },
                 onMarkerScreens = { amapMarkerScreens = it },
                 onFogFrame = { amapFogFrame = it },
-                onPlayerScreen = { amapPlayerScreen = it },
                 onEvent = { event ->
                     when (event) {
                         is MapEvent.LandmarkSelected -> viewModel.onAction(MapAction.SelectLandmark(event.landmarkId))
@@ -281,9 +279,6 @@ fun MapScreen(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-            // 新玩家定位图标画在迷雾与边界遮罩之上，中心与揭雾圆共用同一投影坐标。
-            // 放在 debug 分支之外：调试全图模式下同样全程可见。
-            amapPlayerScreen?.let { pos -> PlayerPinMarker(position = pos) }
         } else {
             DemoMapContent(
                 state = uiState.renderState,
