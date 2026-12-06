@@ -243,14 +243,14 @@ fun AmapMapContent(
             // feathered hole in the SAME screen position as the fog reveal, so walking outside
             // still shows the underlying Amap tiles around the player.
             Canvas(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
+                // 轮廓点不足时绝不绘制整屏遮罩，否则地图会被浅色铺满（真机「无地图」隐患）。
+                if (boundaryScreens.size < 3 || boundaryScreens.size != clipOutline.size) return@Canvas
                 val mask=Path().apply {
                     fillType=PathFillType.EvenOdd
                     addRect(Rect(0f,0f,size.width,size.height))
-                    if(boundaryScreens.size==clipOutline.size && boundaryScreens.size>=3) {
-                        moveTo(boundaryScreens[0].x,boundaryScreens[0].y)
-                        boundaryScreens.drop(1).forEach {lineTo(it.x,it.y)}
-                        close()
-                    }
+                    moveTo(boundaryScreens[0].x,boundaryScreens[0].y)
+                    boundaryScreens.drop(1).forEach {lineTo(it.x,it.y)}
+                    close()
                 }
                 drawPath(mask,Color(0xFFF3F1E9))
                 val livePx = playerScreen

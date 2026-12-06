@@ -10,7 +10,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -32,6 +33,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
@@ -77,12 +79,22 @@ fun FrogOnPath(
 
     Box(modifier = modifier.fillMaxWidth().height(150.dp), contentAlignment = Alignment.TopCenter) {
         Canvas(
-            modifier = Modifier.fillMaxWidth().height(150.dp).clickable {
-                val now = System.currentTimeMillis()
-                if (now - bubbleUntil > 300) {
-                    bubble = frogClickMessage()
-                    bubbleUntil = now
-                    sound.play()
+            modifier = Modifier.fillMaxWidth().height(150.dp).pointerInput(Unit) {
+                detectTapGestures { tap ->
+                    // 只对青蛙本体命中：圆心=青蛙屏幕位置，半径约 42dp。
+                    val radiusPx = 42.dp.toPx()
+                    val cx = size.width / 2f
+                    val cy = size.height * 0.79f - hop * (size.width / 1080f) * 0.5f
+                    val dx = tap.x - cx
+                    val dy = tap.y - cy
+                    if (dx * dx + dy * dy <= radiusPx * radiusPx) {
+                        val now = System.currentTimeMillis()
+                        if (now - bubbleUntil > 300) {
+                            bubble = frogClickMessage()
+                            bubbleUntil = now
+                            sound.play()
+                        }
+                    }
                 }
             },
         ) {
@@ -127,12 +139,14 @@ fun FrogOnPath(
             drawFrog(this, frogX, frogY, s, 1f - hop * 0.012f)
 
             bubble?.let { msg ->
-                val style = TextStyle(fontSize = 13.sp, color = OnPrimaryContainer, fontWeight = FontWeight.Medium)
+                // 绿底白字 + 正楷（系统楷体优先，缺失回退 serif）
+                val kaiFont = FontFamily.Serif
+                val style = TextStyle(fontSize = 14.sp, color = Color.White, fontFamily = kaiFont, fontWeight = FontWeight.Medium)
                 val measured = textMeasurer.measure(msg, style)
                 val bx = frogX - measured.size.width / 2f
                 val by = 6.dp.toPx()   // 固定在画布顶部（青蛙正上方），不遮挡蛙身
                 drawRoundRect(
-                    Color.White,
+                    Color(0xFF2F6B4F),
                     topLeft = Offset(bx - 8.dp.toPx(), by - 6.dp.toPx()),
                     size = Size(measured.size.width + 16.dp.toPx(), measured.size.height + 12.dp.toPx()),
                     cornerRadius = CornerRadius(12.dp.toPx()),
@@ -206,17 +220,17 @@ private fun drawFrog(scope: DrawScope, x: Float, y: Float, s: Float, squash: Flo
             drawLine(LINE, Offset(x + i * 5f * u, y + 16f * u), Offset(x + i * 6f * u + 2f * u, y + 22f * u), strokeWidth = 1f * u)
         }
         // 身体（背绿 + 浅绿腹）
-        drawOval(G, topLeft = Offset(x - 32f * u, (y - 25f * u) * squash), size = Size(64f * u, 46f * u * squash))
+        drawOval(G, topLeft = Offset(x - 32f * u, y - 25f * u), size = Size(64f * u, 46f * u * squash))
         drawOval(GL, topLeft = Offset(x - 26f * u, y - 8f * u), size = Size(44f * u, 28f * u * squash))
         // 头
-        drawOval(G, topLeft = Offset(x - 37f * u, (y - 39f * u) * squash), size = Size(54f * u, 38f * u * squash))
+        drawOval(G, topLeft = Offset(x - 37f * u, y - 39f * u), size = Size(54f * u, 38f * u * squash))
         // 嘴角线
         drawLine(LINE, Offset(x - 36f * u, y - 14f * u), Offset(x + 8f * u, y - 13f * u), strokeWidth = 1.2f * u)
         // 鼓眼 + 黑珠 + 白高光
         listOf(-24f to -36f, 2f to -38f).forEach { (ex, ey) ->
-            drawCircle(G, 10f * u, Offset(x + ex * u, (y + ey * u) * squash))
-            drawCircle(Color(0xFF3C3228), 6f * u, Offset(x + ex * u, (y + ey * u) * squash))
-            drawCircle(Color.White, 2.5f * u, Offset(x + (ex + 2f) * u, (y + ey - 3f) * u * squash))
+            drawCircle(G, 10f * u, Offset(x + ex * u, y + ey * u))
+            drawCircle(Color(0xFF3C3228), 6f * u, Offset(x + ex * u, y + ey * u))
+            drawCircle(Color.White, 2.5f * u, Offset(x + (ex + 2f) * u, y + (ey - 3f) * u))
         }
         // 鼻孔 + 腮红
         drawCircle(LINE, 1.2f * u, Offset(x - 16f * u, y - 26f * u))

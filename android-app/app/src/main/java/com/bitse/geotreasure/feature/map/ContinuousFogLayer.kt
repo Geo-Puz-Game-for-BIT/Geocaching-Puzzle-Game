@@ -108,9 +108,10 @@ internal fun ContinuousFogLayer(
     Canvas(modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
         drawIntoCanvas { canvas ->
             val target = canvas.nativeCanvas
+            // 地理帧未就绪时不要涂满整屏（否则地图被灰绿底覆盖，真机表现为「无地图」）。
+            if (frame == null || frame.pixelsPerMeterX <= 0f || frame.pixelsPerMeterY <= 0f) return@drawIntoCanvas
             target.drawColor(CloudBackingColor.toInt())
-            if (frame != null && frame.pixelsPerMeterX > 0f && frame.pixelsPerMeterY > 0f) {
-                val viewport = RectF(0f, 0f, size.width, size.height)
+            val viewport = RectF(0f, 0f, size.width, size.height)
                 val transform = groundToScreen(frame)
                 val saved = target.save()
                 target.concat(transform)
@@ -123,10 +124,9 @@ internal fun ContinuousFogLayer(
                 }
                 // 实时揭雾独立于校区遮罩：羽化圆可跨校界，校外临时可见、走过后由云场重新覆盖。
                 current?.let { drawLiveReveal(target, it) }
-                target.restoreToCount(saved)
-                if (boundary != null && markerCenters.isNotEmpty()) {
-                    drawMarkerCutouts(target, transform, boundary.path, markerCenters, MarkerCutoutRadiusDp.dp.toPx())
-                }
+            target.restoreToCount(saved)
+            if (boundary != null && markerCenters.isNotEmpty()) {
+                drawMarkerCutouts(target, transform, boundary.path, markerCenters, MarkerCutoutRadiusDp.dp.toPx())
             }
         }
     }
