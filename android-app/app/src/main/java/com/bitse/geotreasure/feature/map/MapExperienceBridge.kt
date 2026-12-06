@@ -43,6 +43,7 @@ class MapExperienceBridge(
 
     /** 宿主唯一账号适配器：只在 D 的串行权威状态流中调用（B_审核整改 接线示例）。 */
     val accountAdapter = MapAccountAdapter()
+    val progressSession = com.bitse.geotreasure.core.map.MapProgressSession()
 
     /** 最近一次派发产生的 CameraIntent（同步读取用；测试与调试面板）。 */
     @Volatile
@@ -52,7 +53,10 @@ class MapExperienceBridge(
     /** D 权威身份 → 地图账号上下文映射；null 表示过期身份，宿主丢弃并记录（不派发）。 */
     fun acceptIdentity(identity: MapIdentityContext): MapAccountContext? {
         val mapped = accountAdapter.accept(identity)
-        if (mapped != null) dispatch(MapExperienceAction.Account(mapped))
+        if (mapped != null) {
+            dispatch(MapExperienceAction.Account(mapped))
+            progressSession.useAccount(mapped)
+        }
         return mapped
     }
 

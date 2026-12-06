@@ -128,9 +128,15 @@ class MapExperienceController(val layout: CampusMapLayout, val policy: MapExperi
         if (action is MapExperienceAction.Account) {
             if (action.context == old.account) return old
             require(action.context.generation > old.account.generation) { "Account context generations must increase, including logout/lock" }
-            return MapExperienceState(account = action.context, resources = old.resources, drawingArea = old.drawingArea)
+            return MapExperienceState(account = action.context, resources = old.resources, drawingArea = old.drawingArea,
+                foreground=old.foreground,mapVisible=old.mapVisible,businessBusy=old.businessBusy)
         }
-        if (!old.account.canReadMap) return old
+        if (!old.account.canReadMap) return when(action) {
+            is MapExperienceAction.Resource -> old.copy(resources=old.resources+(action.assetKey to action.status))
+            is MapExperienceAction.DrawingArea -> old.copy(drawingArea=action.area)
+            is MapExperienceAction.Environment -> old.copy(foreground=action.foreground,mapVisible=action.mapVisible,businessBusy=action.businessBusy,largeCard=action.largeCard)
+            else -> old
+        }
         var s = if (old.locationUsable && old.reliableLocation?.let { ms - it.capturedAt.toEpochMilliseconds() !in 0..5_000 } == true)
             invalidateLocation(old) else old
         if(s.cameraLocation?.let {ms-it.capturedAt.toEpochMilliseconds() !in 0..5_000}==true)

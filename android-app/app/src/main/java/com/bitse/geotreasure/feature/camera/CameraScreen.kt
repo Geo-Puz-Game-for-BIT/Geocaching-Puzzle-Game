@@ -185,6 +185,7 @@ class CameraViewModel(
     private val faceQualityChecker: FaceQualityChecker,
     private val landmarkRepository: LandmarkRepository,
     private val accountSession: AccountSession,
+    private val mapBusiness: com.bitse.geotreasure.core.map.MapBusinessActivityStore? = null,
 ) : ViewModel() {
     /** 当前尝试的幂等键。可靠确认旧尝试结束后可原子生成新 ID（R2）。 */
     private var currentAttemptId: String = attemptId
@@ -197,6 +198,7 @@ class CameraViewModel(
     /** 打卡业务活动状态，供 UI 观察「过门过渡/展示是否适宜」。 */
     private val mutableActivity = MutableStateFlow(BusinessActivity.IDLE)
     val activity: StateFlow<BusinessActivity> = mutableActivity.asStateFlow()
+    private val businessOwner=mapBusiness?.register()
 
     private var landmark: Landmark? = null
     private var challengeId: String? = null
@@ -211,6 +213,9 @@ class CameraViewModel(
     private var candidateAttempt: AttemptSnapshot? = null
 
     init {
+        if(mapBusiness!=null && businessOwner!=null)viewModelScope.launch {
+            activity.collect {mapBusiness.update(businessOwner,it)}
+        }
         loadLandmarkAndDraft()
     }
 
@@ -793,6 +798,7 @@ class CameraViewModel(
     }
 
     override fun onCleared() {
+        businessOwner?.let {mapBusiness?.remove(it)}
         cameraManager.unbind()
         faceQualityChecker.close()
     }
@@ -810,6 +816,7 @@ class CameraViewModel(
             faceQualityChecker: FaceQualityChecker,
             landmarkRepository: LandmarkRepository,
             accountSession: AccountSession,
+            mapBusiness: com.bitse.geotreasure.core.map.MapBusinessActivityStore? = null,
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T = CameraViewModel(
@@ -824,6 +831,7 @@ class CameraViewModel(
                 faceQualityChecker = faceQualityChecker,
                 landmarkRepository = landmarkRepository,
                 accountSession = accountSession,
+                mapBusiness = mapBusiness,
             ) as T
         }
     }

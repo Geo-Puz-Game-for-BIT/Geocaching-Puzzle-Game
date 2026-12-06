@@ -30,6 +30,18 @@ import com.bitse.geotreasure.feature.records.RecordsViewModel
 import com.bitse.geotreasure.feature.uiworkpack.AccountCenterScreen
 import com.bitse.geotreasure.feature.uiworkpack.WorkpackDemoScreen
 import com.bitse.geotreasure.core.model.LiangxiangTreasureCatalog
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import com.bitse.geotreasure.core.map.*
+import com.bitse.geotreasure.feature.map.MapExperienceBridge
+import com.bitse.geotreasure.feature.map.MapHostCoordinator
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.delay
 
 @Composable
 fun GeoTreasureNavHost() {
@@ -41,23 +53,49 @@ fun GeoTreasureNavHost() {
     // 真实账号态（D 的 AccountSession）：我的页面账号名随登录/换号刷新
     val accountContext by container.accountSession.context.collectAsState()
     val username by container.accountRuntimeController.username.collectAsState()
+    val authoritativeAccount by container.accountRuntimeController.accountState.collectAsState()
+    val businessBusy by container.mapBusinessActivities.busy.collectAsState()
+    val entry by navController.currentBackStackEntryAsState()
+    val route=entry?.destination?.route
+    val owner=LocalLifecycleOwner.current
+    var foreground by remember {mutableStateOf(owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))}
+    val mapHost=remember(container) {
+        val layout=application.assets.open("campus_maps/transit-review.json").bufferedReader().use {CampusTransitReviewLoader.forReview(it.readText())}
+        MapHostCoordinator(MapExperienceBridge(MapExperienceController(layout)))
+    }
+    val mapViewModel:MapViewModel=viewModel(factory=MapViewModel.factory(
+        container.landmarkRepository,container.locationProvider,container.privacyManager,container.explorationProgressStore,
+        BuildConfig.HAS_AMAP_KEY,BuildConfig.HAS_CLOUD_API,BuildConfig.DEBUG,container.accountSession))
+    DisposableEffect(owner) {
+        val observer=LifecycleEventObserver {_,event->
+            if(event==Lifecycle.Event.ON_RESUME)foreground=true
+            if(event==Lifecycle.Event.ON_PAUSE)foreground=false
+        }
+        owner.lifecycle.addObserver(observer)
+        onDispose {owner.lifecycle.removeObserver(observer);mapHost.environment(false,false,businessBusy)}
+    }
+    LaunchedEffect(authoritativeAccount) {mapHost.account(authoritativeAccount)}
+    LaunchedEffect(foreground,route,businessBusy,authoritativeAccount) {
+        mapHost.environment(foreground,route==AppRoutes.MAP,businessBusy || route==AppRoutes.CAMERA)
+    }
+    LaunchedEffect(mapViewModel) {
+        mapViewModel.uiState.map {it.userLocation}.distinctUntilChanged().collect {sample->
+            sample?.let {mapHost.bridge.dispatch(MapExperienceAction.Position(it,mapHost.bridge.state.value.account.generation))}
+        }
+    }
+    LaunchedEffect(mapHost) {
+        while(true) {
+            delay(1000)
+            val s=mapHost.bridge.state.value
+            mapHost.bridge.dispatch(MapExperienceAction.Tick(MapCommandId(s.account.generation,s.revision)))
+        }
+    }
 
     NavHost(navController = navController, startDestination = AppRoutes.MAP) {
         composable(AppRoutes.MAP) {
-            val mapViewModel: MapViewModel = viewModel(
-                factory = MapViewModel.factory(
-                    landmarkRepository = container.landmarkRepository,
-                    locationProvider = container.locationProvider,
-                    privacyManager = container.privacyManager,
-                    explorationProgressStore = container.explorationProgressStore,
-                    hasAmapKey = BuildConfig.HAS_AMAP_KEY,
-                    hasCloudApi = BuildConfig.HAS_CLOUD_API,
-                    debugEnabled = BuildConfig.DEBUG,
-                    accountSession = container.accountSession,
-                ),
-            )
             MapScreen(
                 viewModel = mapViewModel,
+                mapHost = mapHost,
                 onOpenLandmark = { navController.navigate(AppRoutes.landmarkDetail(it)) },
                 onOpenPuzzle = { navController.navigate(AppRoutes.puzzle(LiangxiangTreasureCatalog.PUZZLE_ID)) },
                 onOpenRecords = { navController.navigate(AppRoutes.RECORDS) },
@@ -107,6 +145,7 @@ fun GeoTreasureNavHost() {
                     faceQualityChecker = container.createFaceQualityChecker(),
                     landmarkRepository = container.landmarkRepository,
                     accountSession = container.accountSession,
+                    mapBusiness = container.mapBusinessActivities,
                 ),
             )
             CameraScreen(

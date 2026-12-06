@@ -125,6 +125,7 @@ import kotlinx.coroutines.delay
 @Composable
 fun MapScreen(
     viewModel: MapViewModel,
+    mapHost: MapHostCoordinator,
     onOpenLandmark: (String) -> Unit,
     onOpenPuzzle: () -> Unit,
     onOpenRecords: () -> Unit,
@@ -178,10 +179,7 @@ fun MapScreen(
 
     // ===== B 地图经验接线（MapExperienceBridge）=====
     // A 只派发动作，相机策略归 B 的纯 reducer；消费修订号 CameraIntent（程序动作不回传 Gesture）。
-    val mapExperience = remember {
-        val layout=context.assets.open("campus_maps/transit-review.json").bufferedReader().use { CampusTransitReviewLoader.forReview(it.readText()) }
-        MapExperienceBridge(MapExperienceController(layout))
-    }
+    val mapExperience = mapHost.bridge
     val experienceState by mapExperience.state.collectAsStateWithLifecycle()
     var mapWidth by remember { mutableStateOf(0) }
     var mapHeight by remember { mutableStateOf(0) }
@@ -197,52 +195,19 @@ fun MapScreen(
 
     // 资源键上报（B 第 4 条：north/east/south/school-overview 逻辑键；本轮底图 v12 均可渲染）
 
-    // 身份映射（B_审核整改 代次协议：宿主唯一 adapter，只在权威状态流中调用）。
-    // D 未落地：debug 授予可读地图演练接线；release 保持不可读（reducer 全程静默），等 D 交付。
+    // Assets are independent of account permission. Authority is supplied by the navigation host.
     LaunchedEffect(Unit) {
-        mapExperience.acceptIdentity(
-            MapIdentityContext(
-                accountId = if (BuildConfig.DEBUG) "debug-user" else null,
-                identityGeneration = 0,
-                canReadMap = BuildConfig.DEBUG,
-            ),
-        )
         listOf("school-overview", "north", "east", "south").forEach { key ->
             mapExperience.dispatch(MapExperienceAction.Resource(key, MapResourceStatus.READY))
         }
     }
 
-    // 位置 → Position 动作（reducer 再做新鲜度/精度/速度门控）
-    LaunchedEffect(uiState.userLocation) {
-        uiState.userLocation?.let { sample ->
-            mapExperience.dispatch(
-                MapExperienceAction.Position(sample, mapExperience.state.value.account.generation),
-            )
-        }
-    }
-
-    // 环境：前台/地图可见/业务忙（C2 未实现，暂恒 false）/大卡片（地标详情卡打开）
-    LaunchedEffect(foreground, uiState.selectedLandmarkId) {
-        mapExperience.dispatch(
-            MapExperienceAction.Environment(
-                foreground = foreground,
-                mapVisible = true,
-                businessBusy = false,
-                largeCard = uiState.selectedLandmarkId != null,
-            ),
-        )
-    }
+    LaunchedEffect(uiState.selectedLandmarkId) {mapHost.card(uiState.selectedLandmarkId!=null)}
+    DisposableEffect(mapHost) {onDispose {mapHost.card(false)}}
 
     // CameraIntent is now driven by the actual AMap adapter, never by a delay pretending to animate.
 
-    // 空闲回中 Tick（B 策略：跟随态手势暂停 12s 后经 Tick 恢复）
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(1_000)
-            val s = mapExperience.state.value
-            mapExperience.dispatch(MapExperienceAction.Tick(MapCommandId(s.account.generation, s.revision)))
-        }
-    }
+    // Position/tick collection stays alive in the common navigation host while camera pages are open.
 
     LaunchedEffect(viewModel) {
         viewModel.effects.collectLatest { effect ->
@@ -269,7 +234,12 @@ fun MapScreen(
         var amapMarkerScreens by remember { mutableStateOf<Map<String, Offset>>(emptyMap()) }
         var amapFogFrame by remember { mutableStateOf<FogGeoFrame?>(null) }
         var amapPlayerScreen by remember { mutableStateOf<Offset?>(null) }
-        if (shouldUseAmap) {
+        if (!experienceState.account.canReadMap) {
+            Column(Modifier.align(Alignment.Center).padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+                Text("登录后可查看地图；账号锁定或失效时暂停地图访问")
+                onOpenAccount?.let {open->OutlinedButton(onClick=open){Text("前往账号中心")}}
+            }
+        } else if (shouldUseAmap) {
             AmapMapContent(
                 state = uiState.renderState.let { render ->
                     val zone=if(experienceState.viewMode==CampusMapViewMode.OVERVIEW)null else experienceState.browsingZone
@@ -342,7 +312,7 @@ fun MapScreen(
                         val selectedView = experienceState.viewMode==mode.toControllerMode() && experienceState.previewZone==null
                         OutlinedButton(
                             onClick={viewModel.onAction(MapAction.ClearSelection);mapExperience.selectView(mode)},
-                            enabled=mode==MapViewMode.GLOBAL || (experienceState.cameraZone!=null && experienceState.cameraLocation!=null),
+                            enabled=experienceState.account.canReadMap && (mode==MapViewMode.GLOBAL || (experienceState.cameraZone!=null && experienceState.cameraLocation!=null)),
                             modifier=Modifier.weight(1f),
                             contentPadding=androidx.compose.foundation.layout.PaddingValues(horizontal=4.dp,vertical=8.dp),
                             colors=androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
@@ -401,7 +371,7 @@ fun MapScreen(
                 BannerBar(text=message,tone=BannerTone.Warn,actionLabel="重试地标",
                     onAction={viewModel.onAction(MapAction.Retry)},modifier=Modifier.clip(RoundedCornerShape(12.dp)))
             }
-            if (uiState.debugEnabled && uiState.debugPanelExpanded) {
+            if (experienceState.account.canReadMap && uiState.debugEnabled && uiState.debugPanelExpanded) {
                 androidx.compose.ui.window.Dialog(onDismissRequest={viewModel.onAction(MapAction.ToggleDebugPanel)}) {
                 Surface(shape=RoundedCornerShape(16.dp),color=MaterialTheme.colorScheme.surface) {
                 Column(Modifier.fillMaxWidth().heightIn(max=640.dp).verticalScroll(rememberScrollState()).padding(12.dp)) {

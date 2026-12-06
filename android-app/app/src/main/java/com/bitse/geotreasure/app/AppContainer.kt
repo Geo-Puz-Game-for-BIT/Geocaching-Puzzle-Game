@@ -29,6 +29,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 class AppContainer(private val context: Context) {
+    val mapBusinessActivities = com.bitse.geotreasure.core.map.MapBusinessActivityStore()
     val accountRuntimeController = AccountRuntimeController(
         gateway = AccountApi(BuildConfig.API_BASE_URL),
         credentials = AndroidAccountCredentialStore(context),
