@@ -4,6 +4,10 @@ import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.onSizeChanged
 import com.bitse.geotreasure.core.map.MapExperienceController
@@ -61,6 +65,7 @@ fun AmapMapContent(
     onEvent: (MapEvent) -> Unit,
     modifier: Modifier = Modifier,
     onMarkerScreens: (Map<String, Offset>) -> Unit = {},
+    onPlayerScreen: (Offset?) -> Unit = {},
     onFogFrame: (FogGeoFrame) -> Unit = {},
     experience: MapExperienceState? = null,
     cameraController: MapExperienceController? = null,
@@ -80,6 +85,8 @@ fun AmapMapContent(
     var pendingCamera by remember { mutableStateOf<com.bitse.geotreasure.core.map.CameraIntent?>(null) }
     var appliedCameraId by remember { mutableStateOf<com.bitse.geotreasure.core.map.MapCommandId?>(null) }
     var boundaryScreens by remember { mutableStateOf<List<Offset>>(emptyList()) }
+    var playerScreen by remember { mutableStateOf<Offset?>(null) }
+    var fogFrame by remember { mutableStateOf<FogGeoFrame?>(null) }
     val latestBoundary by rememberUpdatedState(clipOutline)
     val pointerCallback by rememberUpdatedState(onPointer)
     val gestureCallback by rememberUpdatedState(onGesture)
@@ -115,6 +122,12 @@ fun AmapMapContent(
             }
         }
         onMarkerScreens(screens)
+        // 玩家定位屏幕坐标：与实时揭雾圆共用同一 adapter 投影，缩放/旋转/拖动始终对齐。
+        val player = latestState.liveScoutCenter?.let { live ->
+            adapter.screenPoint(live)?.let { p -> Offset(p.first, p.second) }
+        }
+        playerScreen = player
+        onPlayerScreen(player)
         // 地理锚定帧：锚点 = 地标包围盒中心；pxPerMeter 用东向 500m 参考点实测投影求出；
         // bearingDegrees = 该东向参考向量的屏幕方向角（地图旋转手势会实时改变它，迷雾随之旋转）
         val anchor = fogAnchorPoint(latestState.landmarks)
@@ -130,14 +143,14 @@ fun AmapMapContent(
         val metersPx = kotlin.math.hypot(dxEast.toDouble(), dyEast.toDouble()) / 500.0
         if (metersPx > 1e-5) {
             val bearingDeg = Math.toDegrees(kotlin.math.atan2(dyEast.toDouble(), dxEast.toDouble())).toFloat()
-            onFogFrame(
-                FogGeoFrame(
-                    Offset(origin.first, origin.second),
-                    metersPx.toFloat(),
-                    bearingDegrees = bearingDeg,
-                    anchorPoint = anchor,
-                ),
+            val frame = FogGeoFrame(
+                Offset(origin.first, origin.second),
+                metersPx.toFloat(),
+                bearingDegrees = bearingDeg,
+                anchorPoint = anchor,
             )
+            fogFrame = frame
+            onFogFrame(frame)
         }
     }
 
@@ -227,18 +240,34 @@ fun AmapMapContent(
             },
         )
         if(cameraController!=null) {
-            // An opaque independent boundary remains enabled even when developer fog is disabled.
-            Canvas(Modifier.fillMaxSize()) {
+            // Decorative boundary mask: exterior is opaque. The live scout opening punches a
+            // feathered hole in the SAME screen position as the fog reveal, so walking outside
+            // still shows the underlying Amap tiles around the player.
+            Canvas(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
+                // 轮廓点不足时绝不绘制整屏遮罩，否则地图会被浅色铺满（真机「无地图」隐患）。
+                if (boundaryScreens.size < 3 || boundaryScreens.size != clipOutline.size) return@Canvas
                 val mask=Path().apply {
                     fillType=PathFillType.EvenOdd
                     addRect(Rect(0f,0f,size.width,size.height))
-                    if(boundaryScreens.size==clipOutline.size && boundaryScreens.size>=3) {
-                        moveTo(boundaryScreens[0].x,boundaryScreens[0].y)
-                        boundaryScreens.drop(1).forEach {lineTo(it.x,it.y)}
-                        close()
-                    }
+                    moveTo(boundaryScreens[0].x,boundaryScreens[0].y)
+                    boundaryScreens.drop(1).forEach {lineTo(it.x,it.y)}
+                    close()
                 }
                 drawPath(mask,Color(0xFFF3F1E9))
+                val livePx = playerScreen
+                if (livePx != null) {
+                    // 与 ContinuousFogLayer 同半径（60m），用同一锚定帧的 pxPerMeter 换算像素。
+                    val radiusPx = (fogFrame?.pxPerMeter ?: 1f) * FogMaskParams.TEMP_VIEW_RADIUS_M.toFloat()
+                    if (radiusPx > 0f) {
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(Color.Black, Color.Black.copy(alpha = 0.35f), Color.Transparent),
+                                center = livePx, radius = radiusPx,
+                            ),
+                            radius = radiusPx, center = livePx, blendMode = BlendMode.DstOut,
+                        )
+                    }
+                }
             }
         }
         artworkError?.let { message ->

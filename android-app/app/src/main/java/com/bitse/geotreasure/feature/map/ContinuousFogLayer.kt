@@ -108,22 +108,25 @@ internal fun ContinuousFogLayer(
     Canvas(modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
         drawIntoCanvas { canvas ->
             val target = canvas.nativeCanvas
+            // 地理帧未就绪时不要涂满整屏（否则地图被灰绿底覆盖，真机表现为「无地图」）。
+            if (frame == null || frame.pixelsPerMeterX <= 0f || frame.pixelsPerMeterY <= 0f) return@drawIntoCanvas
             target.drawColor(CloudBackingColor.toInt())
-            if (frame != null && frame.pixelsPerMeterX > 0f && frame.pixelsPerMeterY > 0f) {
-                val viewport = RectF(0f, 0f, size.width, size.height)
+            val viewport = RectF(0f, 0f, size.width, size.height)
                 val transform = groundToScreen(frame)
                 val saved = target.save()
                 target.concat(transform)
                 cloud?.let { drawCloud(target, it) }
+                val groundViewport = viewportInGround(transform, viewport)
                 if (boundary != null) {
-                    val groundViewport = viewportInGround(transform, viewport)
                     drawFogScattering(target, groundViewport, boundary)
-                    drawReveal(target, groundViewport, boundary, RevealContent(seen, current, completed))
+                    // 历史探索/打卡揭雾仍严格限制在校界内；实时揭雾单独拆出，允许跨校界连续。
+                    drawReveal(target, groundViewport, boundary, RevealContent(seen, completed))
                 }
-                target.restoreToCount(saved)
-                if (boundary != null && markerCenters.isNotEmpty()) {
-                    drawMarkerCutouts(target, transform, boundary.path, markerCenters, MarkerCutoutRadiusDp.dp.toPx())
-                }
+                // 实时揭雾独立于校区遮罩：羽化圆可跨校界，校外临时可见、走过后由云场重新覆盖。
+                current?.let { drawLiveReveal(target, it) }
+            target.restoreToCount(saved)
+            if (boundary != null && markerCenters.isNotEmpty()) {
+                drawMarkerCutouts(target, transform, boundary.path, markerCenters, MarkerCutoutRadiusDp.dp.toPx())
             }
         }
     }
@@ -133,7 +136,6 @@ private data class Boundary(val path: Path, val mask: Bitmap, val bounds: RectF)
 private data class OpeningBrush(val center: Offset, val radius: Float, val gradient: Shader)
 private data class RevealContent(
     val explored: List<OpeningBrush>,
-    val live: OpeningBrush?,
     val completed: Bitmap?,
 )
 
@@ -321,13 +323,22 @@ private fun drawReveal(canvas: AndroidCanvas, viewport: RectF, boundary: Boundar
     brush.alpha = 255
     reveals.completed?.let { canvas.drawBitmap(it, null, boundary.bounds, brush) }
     reveals.explored.forEach { drawOpening(canvas, it, brush) }
-    reveals.live?.let { drawOpening(canvas, it, brush) }
     brush.shader = null
     brush.isFilterBitmap = true
     brush.xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
     canvas.drawBitmap(boundary.mask, null, boundary.bounds, brush)
     canvas.restoreToCount(layer)
     canvas.restoreToCount(saved)
+}
+
+private fun drawLiveReveal(canvas: AndroidCanvas, live: OpeningBrush) {
+    // 与校界内揭雾相同的 DST_OUT 羽化圆，但不 clipPath(boundary.path)：
+    // 定位点走出校区后，圆仍随人移动并透出底图；离开后云场自然重新覆盖，历史规则不变。
+    val erase = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT)
+        shader = live.gradient
+    }
+    canvas.drawCircle(live.center.x, live.center.y, live.radius, erase)
 }
 
 private fun drawOpening(canvas: AndroidCanvas, opening: OpeningBrush, brush: Paint) {
