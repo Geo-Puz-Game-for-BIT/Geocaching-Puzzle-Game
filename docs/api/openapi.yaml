@@ -950,7 +950,7 @@ components:
       type: string
       minLength: 3
       maxLength: 20
-      pattern: "^[A-Za-z][A-Za-z0-9_]{2,19}$"
+      pattern: "^[A-Za-z0-9]{3,20}$"
       x-decision-status: confirmed
     Password:
       type: string

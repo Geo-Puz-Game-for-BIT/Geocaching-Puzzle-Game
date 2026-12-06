@@ -44,13 +44,13 @@ describe("account registration", () => {
     );
 
     const result = await registerAccount({
-      username: "Campus_Player",
+      username: "Campus123",
       password: "campus-password-123",
     });
 
     expect(rpcBody).toMatchObject({
-      p_username: "Campus_Player",
-      p_username_normalized: "campus_player",
+      p_username: "Campus123",
+      p_username_normalized: "campus123",
     });
     expect(String(rpcBody?.p_user_id)).toMatch(/^usr_/);
     expect(String(rpcBody?.p_session_id)).toMatch(/^ses_/);
@@ -59,7 +59,7 @@ describe("account registration", () => {
     expect(result.token.length).toBeGreaterThanOrEqual(32);
     expect(result.user).toEqual({
       id: String(rpcBody?.p_user_id),
-      username: "Campus_Player",
+      username: "Campus123",
       role: "USER",
     });
     expect(result.session.id).toBe(String(rpcBody?.p_session_id));
@@ -70,9 +70,38 @@ describe("account registration", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(
-      registerAccount({ username: "1bad", password: "campus-password-123" }),
+      registerAccount({ username: "bad-name", password: "campus-password-123" }),
     ).rejects.toMatchObject({ code: "USERNAME_INVALID" });
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("accepts pure numeric and pure alphabetic usernames", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+        const url = new URL(typeof input === "string" ? input : input.toString());
+        expect(url.pathname).toContain("/rpc/register_account");
+        const rpcBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        return jsonResponse({
+          user: {
+            id: rpcBody.p_user_id,
+            username: rpcBody.p_username,
+            role: "USER",
+          },
+          session: {
+            id: rpcBody.p_session_id,
+            issuedAt: "2026-11-30T12:00:00.000Z",
+          },
+        });
+      }),
+    );
+
+    await expect(
+      registerAccount({ username: "1120243266", password: "campus-password-123" }),
+    ).resolves.toMatchObject({ user: { username: "1120243266" } });
+    await expect(
+      registerAccount({ username: "CampusUser", password: "campus-password-123" }),
+    ).resolves.toMatchObject({ user: { username: "CampusUser" } });
   });
 
   it("rejects a password outside the frozen length rule", async () => {
@@ -80,7 +109,7 @@ describe("account registration", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(
-      registerAccount({ username: "campus_player", password: "short" }),
+      registerAccount({ username: "campus123", password: "short" }),
     ).rejects.toMatchObject({ code: "PASSWORD_INVALID" });
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -98,7 +127,7 @@ describe("account registration", () => {
 
     await expect(
       registerAccount({
-        username: "Campus_Player",
+        username: "Campus123",
         password: "campus-password-123",
       }),
     ).rejects.toMatchObject({ code: "USERNAME_TAKEN" });

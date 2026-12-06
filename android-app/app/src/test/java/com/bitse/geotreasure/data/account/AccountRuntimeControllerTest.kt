@@ -76,6 +76,8 @@ class AccountRuntimeControllerTest {
         assertEquals("token_register", controller.currentAuth()?.token)
         assertEquals("token_register", credentials.value?.token)
         assertEquals("usr_1", credentials.value?.accountId)
+        assertEquals("campus_player", credentials.value?.username)
+        assertEquals("campus_player", controller.username.value)
     }
 
     @Test
@@ -84,7 +86,13 @@ class AccountRuntimeControllerTest {
             loginResult = AccountAuthResult("token_login", session, user)
         }
         val credentials = MemoryCredentials().apply {
-            value = StoredAccountCredentials("old", "usr_old", "ses_old", 2)
+            value = StoredAccountCredentials(
+                token = "old",
+                accountId = "usr_old",
+                sessionId = "ses_old",
+                identityGeneration = 2,
+                username = "old_user",
+            )
         }
         val controller = controller(gateway, credentials)
 
@@ -100,7 +108,13 @@ class AccountRuntimeControllerTest {
             sessionResult = AccountCurrentSession(session, user)
         }
         val credentials = MemoryCredentials().apply {
-            value = StoredAccountCredentials("stored_token", "usr_1", "ses_1", 3)
+            value = StoredAccountCredentials(
+                token = "stored_token",
+                accountId = "usr_1",
+                sessionId = "ses_1",
+                identityGeneration = 3,
+                username = "campus_player",
+            )
         }
         val controller = controller(gateway, credentials)
 
@@ -108,6 +122,7 @@ class AccountRuntimeControllerTest {
 
         assertEquals(AccountLifecycle.VALID_ONLINE, controller.accountState.value.lifecycle)
         assertEquals("stored_token", controller.currentAuth()?.token)
+        assertEquals("campus_player", controller.username.value)
     }
 
     @Test
@@ -124,6 +139,7 @@ class AccountRuntimeControllerTest {
         assertEquals(1, gateway.logoutCalls)
         assertEquals(AccountLifecycle.SIGNED_OUT, controller.accountState.value.lifecycle)
         assertNull(controller.currentAuth())
+        assertNull(controller.username.value)
         assertNull(credentials.value)
         assertTrue(credentials.cleared > 0)
     }

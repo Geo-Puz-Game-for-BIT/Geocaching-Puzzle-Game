@@ -136,7 +136,12 @@ fun LoginRegisterWorkpackScreen(
             OutlinedTextField(
                 value = username,
                 onValueChange = { username = it; localError = null },
-                label = { Text("学号 / 用户名") },
+                label = { Text("用户名") },
+                supportingText = if (isRegister) {
+                    { Text("3-20 位，仅可包含字母和数字") }
+                } else {
+                    null
+                },
                 singleLine = true,
                 enabled = !isSubmitting,
                 modifier = Modifier.fillMaxWidth(),
@@ -146,13 +151,18 @@ fun LoginRegisterWorkpackScreen(
                 value = password,
                 onValueChange = { password = it; localError = null },
                 label = { Text("密码") },
+                supportingText = if (isRegister) {
+                    { Text("8-64 位") }
+                } else {
+                    null
+                },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 enabled = !isSubmitting,
                 modifier = Modifier.fillMaxWidth(),
             )
             // 防重：提交中禁用；失败保留表单（不清空 username/password）
-            val canSubmit = SubmitGuard.canSubmit(isSubmitting, username, password)
+            val canSubmit = SubmitGuard.canSubmit(isSubmitting, username, password, isRegister)
             if (isSubmitting) {
                 Row(
                     modifier = Modifier
@@ -180,7 +190,7 @@ fun LoginRegisterWorkpackScreen(
                 onClick = {
                     localError = null
                     if (onSubmitCredentials != null) {
-                        onSubmitCredentials(username, password, isRegister)
+                        onSubmitCredentials(username.trim(), password, isRegister)
                     } else {
                         localSubmitting = true
                         localSubmitting = false

@@ -40,7 +40,7 @@ assert(
 
 const username = openApi.components.schemas.Username;
 assert(
-  username.pattern === '^[A-Za-z][A-Za-z0-9_]{2,19}$',
+  username.pattern === '^[A-Za-z0-9]{3,20}$',
   'OpenAPI must freeze the confirmed username pattern',
 );
 assert(username['x-decision-status'] === 'confirmed', 'OpenAPI username decision must be confirmed');

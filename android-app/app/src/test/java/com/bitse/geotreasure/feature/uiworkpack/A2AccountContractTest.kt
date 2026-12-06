@@ -66,10 +66,44 @@ class A2AccountContractTest {
 
     @Test
     fun `submit guard blocks while submitting or blank fields`() {
-        assertFalse(SubmitGuard.canSubmit(isSubmitting = true, "user", "pass"))
-        assertFalse(SubmitGuard.canSubmit(isSubmitting = false, "", "pass"))
+        assertFalse(SubmitGuard.canSubmit(isSubmitting = true, "user", "password-123"))
+        assertFalse(SubmitGuard.canSubmit(isSubmitting = false, "", "password-123"))
         assertFalse(SubmitGuard.canSubmit(isSubmitting = false, "user", "  "))
-        assertTrue(SubmitGuard.canSubmit(isSubmitting = false, "user", "pass"))
+        assertTrue(SubmitGuard.canSubmit(isSubmitting = false, "user", "password-123"))
+    }
+
+    @Test
+    fun `submit guard follows username and password format requirements`() {
+        assertFalse(SubmitGuard.canSubmit(isSubmitting = false, "ab", "password-123"))
+        assertFalse(SubmitGuard.canSubmit(isSubmitting = false, "a".repeat(21), "password-123"))
+        assertFalse(SubmitGuard.canSubmit(isSubmitting = false, "campus-player", "password-123"))
+        assertFalse(SubmitGuard.canSubmit(isSubmitting = false, "campus_player", "password-123"))
+        assertFalse(SubmitGuard.canSubmit(isSubmitting = false, "用户123", "password-123"))
+        assertFalse(SubmitGuard.canSubmit(isSubmitting = false, "campus123", "1234567"))
+        assertFalse(SubmitGuard.canSubmit(isSubmitting = false, "campus123", "x".repeat(65)))
+        assertTrue(SubmitGuard.canSubmit(isSubmitting = false, "123", "password-123"))
+        assertTrue(SubmitGuard.canSubmit(isSubmitting = false, "1234567890", "password-123"))
+        assertTrue(SubmitGuard.canSubmit(isSubmitting = false, "Campus", "password-123"))
+        assertTrue(SubmitGuard.canSubmit(isSubmitting = false, "Zym123", "password-123"))
+        assertTrue(SubmitGuard.canSubmit(isSubmitting = false, "abc", "12345678"))
+    }
+
+    @Test
+    fun `login keeps legacy username compatibility`() {
+        assertTrue(
+            SubmitGuard.canSubmit(
+                isSubmitting = false,
+                username = "legacy_user",
+                password = "password-123",
+                isRegister = false,
+            ),
+        )
+    }
+
+    @Test
+    fun `account business status removes internal session wording`() {
+        assertEquals("已登录", AccountWorkpackPhase.VALID_ONLINE.label)
+        assertEquals("离线只读", AccountWorkpackPhase.OFFLINE_READONLY.label)
     }
 
     // ---- mock 状态源：不写死业务成功，可切任意态 ----

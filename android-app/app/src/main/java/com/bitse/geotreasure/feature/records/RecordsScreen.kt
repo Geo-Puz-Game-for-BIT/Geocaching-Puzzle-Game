@@ -180,6 +180,8 @@ fun RecordsScreen(
     viewModel: RecordsViewModel,
     /** 登录账号 id（来自 AccountSession 权威账号态）；空表示未登录，不得显示私人占位姓名。 */
     accountId: String = "",
+    /** 登录用户名；缺失时回退到 accountId，兼容旧版本缓存。 */
+    username: String? = null,
     onBack: () -> Unit,
     onOpenMap: () -> Unit,
     onOpenPuzzle: () -> Unit,
@@ -191,6 +193,8 @@ fun RecordsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var showSettings by remember { mutableStateOf(false) }
+    val accountLabel = username?.takeIf { it.isNotBlank() }
+        ?: if (accountId.isNotBlank()) "已登录账号" else "未登录"
 
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color(0xFFF8F7F2),
@@ -198,7 +202,7 @@ fun RecordsScreen(
             // P06 原型头栏：我的记录 18 Bold + 「<登录账号> · 已收 X/12 块碎片 · 照片 N 张」11.5
             com.bitse.geotreasure.core.ui.components.PageHeader(
                 title = "我的记录",
-                subtitle = "${accountId.ifBlank { "未登录" }} · 已收 ${state.shards}/12 块碎片 · 照片 ${state.photos.size} 张",
+                subtitle = "$accountLabel · 已收 ${state.shards}/12 块碎片 · 照片 ${state.photos.size} 张",
                 onBack = onBack,
                 actionIcon = Icons.Outlined.Settings,
                 actionDescription = "设置",
@@ -225,7 +229,7 @@ fun RecordsScreen(
             contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item { AccountCard(accountId = accountId) }
+            item { AccountCard(accountId = accountId, username = username) }
             item {
                 StatRow(
                     shards = state.shards,
@@ -299,7 +303,17 @@ private fun SettingsItem(icon: androidx.compose.ui.graphics.vector.ImageVector, 
 }
 
 @Composable
-private fun AccountCard(accountId: String) {
+private fun AccountCard(accountId: String, username: String?) {
+    val accountLabel = username?.takeIf { it.isNotBlank() }
+        ?: if (accountId.isNotBlank()) "已登录账号" else "未登录"
+    val avatarLabel = username?.trim()?.firstOrNull()?.uppercaseChar()?.toString()
+        ?: if (accountId.isNotBlank()) "用" else "?"
+    val accountDescription = if (accountId.isBlank() && username.isNullOrBlank()) {
+        "账号未登录 · 良乡校区"
+    } else {
+        "已登录账号 · 良乡校区"
+    }
+
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = Radius.cardLarge,
@@ -319,17 +333,17 @@ private fun AccountCard(accountId: String) {
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    accountId.takeIf { it.isNotBlank() }?.first()?.uppercaseChar()?.toString() ?: "?",
+                    avatarLabel,
                     color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp,
                 )
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    accountId.ifBlank { "未登录" },
+                    accountLabel,
                     style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                 )
-                Text("登录后显示账号资料", style = MaterialTheme.typography.bodySmall, color = OnSurfaceVariant)
+                Text(accountDescription, style = MaterialTheme.typography.bodySmall, color = OnSurfaceVariant)
             }
             IconButton(onClick = { /* 账号设置（原型为 toast 示意） */ }) {
                 Icon(Icons.Outlined.Info, contentDescription = "账号信息", tint = OnSurfaceVariant)

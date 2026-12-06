@@ -28,6 +28,7 @@ data class StoredAccountCredentials(
     val accountId: String,
     val sessionId: String,
     val identityGeneration: Long,
+    val username: String? = null,
 )
 
 interface AccountCredentialStore {
@@ -57,10 +58,12 @@ class AccountRuntimeController(
 
     private val sessionBridge = AccountStateSessionBridge(stateStore) { token }
     private val mutableOperation = MutableStateFlow(AccountOperationState())
+    private val mutableUsername = MutableStateFlow<String?>(null)
 
     val accountState: StateFlow<com.bitse.geotreasure.core.account.AccountSessionState> =
         stateStore.state
     val operation: StateFlow<AccountOperationState> = mutableOperation.asStateFlow()
+    val username: StateFlow<String?> = mutableUsername.asStateFlow()
 
     override val context: StateFlow<AccountContext> = sessionBridge.context
 
@@ -77,8 +80,13 @@ class AccountRuntimeController(
     }
 
     suspend fun restoreSession() {
-        val stored = credentials.read() ?: return
+        val stored = credentials.read()
+        if (stored == null) {
+            mutableUsername.value = null
+            return
+        }
         token = stored.token
+        mutableUsername.value = stored.username
         try {
             val current = withContext(Dispatchers.IO) {
                 gateway.session(stored.token)
@@ -87,11 +95,13 @@ class AccountRuntimeController(
                 token = stored.token,
                 accountId = current.user.id,
                 sessionId = current.session.id,
+                username = current.user.username,
             )
         } catch (error: AccountApiException) {
             if (error.isExplicitSessionInvalidation()) {
                 stateStore.onExplicitInvalidation(error.toInvalidationReason())
                 token = null
+                mutableUsername.value = null
                 credentials.clear()
             } else {
                 stateStore.onOfflineStartup(stored.accountId, stored.sessionId)
@@ -112,6 +122,7 @@ class AccountRuntimeController(
             stateStore.confirmRemoteLogout()
             stateStore.clearCompletedLogout()
             token = null
+            mutableUsername.value = null
             credentials.clear()
             mutableOperation.value = AccountOperationState()
         } catch (error: Throwable) {
@@ -132,6 +143,7 @@ class AccountRuntimeController(
                 token = result.token,
                 accountId = result.user.id,
                 sessionId = result.session.id,
+                username = result.user.username,
             )
             mutableOperation.value = AccountOperationState()
         } catch (error: Throwable) {
@@ -146,8 +158,10 @@ class AccountRuntimeController(
         token: String,
         accountId: String,
         sessionId: String,
+        username: String,
     ) {
         this.token = token
+        mutableUsername.value = username
         stateStore.onAuthenticated(accountId, sessionId)
         val state = stateStore.state.value
         credentials.write(
@@ -156,6 +170,7 @@ class AccountRuntimeController(
                 accountId = accountId,
                 sessionId = sessionId,
                 identityGeneration = state.identityGeneration,
+                username = username,
             ),
         )
     }

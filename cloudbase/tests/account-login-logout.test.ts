@@ -188,11 +188,11 @@ describe("account login", () => {
     );
 
     const registered = await registerAccount({
-      username: "Unicode_Player",
+      username: "UnicodePlayer",
       password,
     });
     const loggedIn = await loginAccount({
-      username: "Unicode_Player",
+      username: "UnicodePlayer",
       password,
     });
 

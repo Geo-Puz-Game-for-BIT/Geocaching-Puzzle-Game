@@ -134,5 +134,34 @@ class AccountApiTest {
 
         assertEquals("AUTH_INVALID_CREDENTIALS", error.code)
         assertEquals(false, error.retryable)
+        assertEquals("用户名或密码错误", error.message)
+    }
+
+    @Test
+    fun register_mapsValidationErrorsToChinese() {
+        server.enqueue(
+            MockResponse().setResponseCode(400).setBody(
+                """{"requestId":"req_1","error":{"code":"USERNAME_INVALID","message":"Username must contain 3 to 20 letters or numbers","retryable":false}}""",
+            ),
+        )
+
+        val usernameError = assertThrows(AccountApiException::class.java) {
+            api().register("1bad", "password-123")
+        }
+        assertEquals(
+            "用户名需为 3-20 位，仅可包含字母和数字",
+            usernameError.message,
+        )
+
+        server.enqueue(
+            MockResponse().setResponseCode(400).setBody(
+                """{"requestId":"req_2","error":{"code":"PASSWORD_INVALID","message":"Password must contain 8 to 64 characters","retryable":false}}""",
+            ),
+        )
+
+        val passwordError = assertThrows(AccountApiException::class.java) {
+            api().register("campus_player", "1234567")
+        }
+        assertEquals("密码需为 8-64 位", passwordError.message)
     }
 }

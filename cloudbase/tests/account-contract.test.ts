@@ -57,7 +57,7 @@ describe("P1 account contract", () => {
     const openApi = await loadOpenApi();
     const username = openApi.components.schemas.Username;
 
-    expect(username.pattern).toBe("^[A-Za-z][A-Za-z0-9_]{2,19}$");
+    expect(username.pattern).toBe("^[A-Za-z0-9]{3,20}$");
     expect(username["x-decision-status"]).toBe("confirmed");
   });
 

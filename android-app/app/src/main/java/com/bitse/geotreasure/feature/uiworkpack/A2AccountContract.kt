@@ -17,11 +17,11 @@ enum class AccountWorkpackPhase(val label: String) {
     /** 初始化中：尚未取得任何账号状态。 */
     INITIALIZING("初始化中"),
 
-    /** 有效在线：可发受保护请求。 */
-    VALID_ONLINE("有效在线"),
+    /** 已登录且联网验证通过：可发受保护请求。 */
+    VALID_ONLINE("已登录"),
 
     /** 离线未验证只读：仅本人可校验缓存只读，受保护操作置灰。 */
-    OFFLINE_READONLY("离线 · 未验证只读"),
+    OFFLINE_READONLY("离线只读"),
 
     /** 主动锁定：进锁定页，不提供只读（A 回执第 8 条）。 */
     LOCKED("主动锁定"),
@@ -125,8 +125,24 @@ object RecoveryRules {
 
 /** 登录/注册提交防重纯逻辑（UI 层落地：提交中禁用按钮、失败保留表单）。 */
 object SubmitGuard {
-    fun canSubmit(isSubmitting: Boolean, username: String, password: String): Boolean =
-        !isSubmitting && username.isNotBlank() && password.isNotBlank()
+    private val REGISTRATION_USERNAME_PATTERN = Regex("^[A-Za-z0-9]{3,20}$")
+
+    fun canSubmit(
+        isSubmitting: Boolean,
+        username: String,
+        password: String,
+        isRegister: Boolean = true,
+    ): Boolean {
+        if (isSubmitting) return false
+        val normalizedUsername = username.trim()
+        return if (isRegister) {
+            REGISTRATION_USERNAME_PATTERN.matches(normalizedUsername) &&
+                password.codePointCount(0, password.length) in 8..64
+        } else {
+            normalizedUsername.codePointCount(0, normalizedUsername.length) in 1..64 &&
+                password.codePointCount(0, password.length) in 1..64
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------

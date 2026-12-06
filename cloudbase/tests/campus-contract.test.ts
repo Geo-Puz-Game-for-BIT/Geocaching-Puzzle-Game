@@ -27,6 +27,13 @@ const coordinateMigration = readFileSync(
   ),
   "utf8",
 );
+const boyaFineTuneMigration = readFileSync(
+  new URL(
+    "../migrations/20261206090000_shift_south_boya_north_10m.sql",
+    import.meta.url,
+  ),
+  "utf8",
+);
 
 function mutatedFixture(): CampusCatalogFixture {
   return structuredClone(fixture);
@@ -44,10 +51,20 @@ describe("canonical campus contract", () => {
         latitude: Number(match.groups!.latitude),
         longitude: Number(match.groups!.longitude),
       }));
+    const overrides = [...boyaFineTuneMigration.matchAll(
+      /UPDATE landmarks SET\s+latitude = (?<latitude>[0-9.]+),\s+longitude = (?<longitude>[0-9.]+),[\s\S]*?WHERE id = '(?<id>lmk_[a-z_]+)';/g,
+    )].map((match) => ({
+      id: match.groups!.id,
+      latitude: Number(match.groups!.latitude),
+      longitude: Number(match.groups!.longitude),
+    }));
+    const effective = entries.map((entry) => (
+      overrides.find((override) => override.id === entry.id) ?? entry
+    ));
     const expected = fixture.landmarks.map(({ id, latitude, longitude }) => ({ id, latitude, longitude }));
 
-    expect(entries).toHaveLength(12);
-    expect(entries.sort((a, b) => a.id.localeCompare(b.id))).toEqual(
+    expect(effective).toHaveLength(12);
+    expect(effective.sort((a, b) => a.id.localeCompare(b.id))).toEqual(
       expected.sort((a, b) => a.id.localeCompare(b.id)),
     );
   });
