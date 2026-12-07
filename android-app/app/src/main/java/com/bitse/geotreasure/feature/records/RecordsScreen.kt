@@ -310,18 +310,16 @@ private fun AccountCard(accountId: String) {
             modifier = Modifier.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(Radius.button)
-                    .background(Primary),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    accountId.takeIf { it.isNotBlank() }?.first()?.uppercaseChar()?.toString() ?: "?",
-                    color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp,
-                )
-            }
+            // 头像：未登录沿用首字母/"?"；登录后默认深绿底白人形；点击进相册选图。
+            AvatarPicker(
+                loggedIn = accountId.isNotBlank(),
+                fallbackContent = {
+                    Text(
+                        accountId.takeIf { it.isNotBlank() }?.first()?.uppercaseChar()?.toString() ?: "?",
+                        color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp,
+                    )
+                },
+            )
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
