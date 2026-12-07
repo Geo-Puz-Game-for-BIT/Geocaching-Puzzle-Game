@@ -313,7 +313,13 @@ fun MapScreen(
             }
             // 新玩家定位图标画在迷雾与边界遮罩之上，中心与揭雾圆共用同一投影坐标。
             // 放在 debug 分支之外：调试全图模式下同样全程可见。
-            amapPlayerScreen?.let { pos -> PlayerPinMarker(position = pos) }
+            amapPlayerScreen?.let { pos ->
+                PlayerPinMarker(
+                    position = pos,
+                    bearingDegrees = uiState.renderState.playerBearingDegrees,
+                    mapBearingDegrees = amapFogFrame?.bearingDegrees ?: 0f,
+                )
+            }
         } else {
             DemoMapContent(
                 state = uiState.renderState,

@@ -65,6 +65,7 @@ data class MapUiState(
             selectedLandmarkId = selectedLandmarkId,
             exploredCenters = exploredCenters,
             liveScoutCenter = if (locationSignalActive) userLocation?.point else null,
+            playerBearingDegrees = if (locationSignalActive) userLocation?.bearingDegrees else null,
             completedLandmarkIds = completedLandmarkIds,
             revealedLandmarkIds = revealedLandmarkIds,
             visibleLandmarkIds = visibleLandmarkIds,

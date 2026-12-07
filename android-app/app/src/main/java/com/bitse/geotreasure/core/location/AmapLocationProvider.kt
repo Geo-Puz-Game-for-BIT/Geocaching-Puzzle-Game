@@ -40,6 +40,7 @@ class AmapLocationProvider(
                         capturedAt = Instant.fromEpochMilliseconds(location.time),
                         source = location.toSourceKind(),
                         elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos(),
+                        bearingDegrees = location.bearing.takeIf { it >= 0f },
                     ),
                 )
             }
