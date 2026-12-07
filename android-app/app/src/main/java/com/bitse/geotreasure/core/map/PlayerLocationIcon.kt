@@ -12,7 +12,7 @@ import kotlin.math.roundToInt
 
 /** Rasterize our arrow once per map instance; the SDK owns its position and device rotation. */
 internal object PlayerLocationIcon {
-    private const val SIZE_DP = 24f
+    private const val SIZE_DP = 18f
 
     fun create(context: Context): BitmapDescriptor {
         val sizePx = (SIZE_DP * context.resources.displayMetrics.density).roundToInt().coerceAtLeast(1)
