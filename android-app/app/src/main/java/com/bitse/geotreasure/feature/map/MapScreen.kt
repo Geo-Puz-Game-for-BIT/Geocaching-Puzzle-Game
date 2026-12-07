@@ -304,8 +304,9 @@ fun MapScreen(
                     exploredCenters = uiState.renderState.exploredCenters,
                     liveScoutCenter = uiState.renderState.liveScoutCenter,
                     holeScreenPos = { landmark -> amapMarkerScreens[landmark.id] },
+                    // 已打卡地标同样要开孔：边界处图标若被未开的迷雾压住会看不见（真机反馈）。
                     markerScreenPos = amapMarkerScreens.filterKeys { id ->
-                        id in uiState.renderState.visibleLandmarkIds && id !in uiState.renderState.completedLandmarkIds
+                        id in uiState.renderState.visibleLandmarkIds
                     },
                     geoFrame = amapFogFrame,
                     modifier = Modifier.fillMaxSize(),
