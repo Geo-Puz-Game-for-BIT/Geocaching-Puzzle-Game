@@ -24,7 +24,7 @@ object LiangxiangTreasureCatalog {
         landmark("east_wencui", "文萃", CampusZone.EAST, 2, 39.732692, 116.173830, rectangle(178.0, 259.0, 0.0), "寻找文萃楼附近容易辨认的建筑细节。", 2, 2),
         landmark("east_wenbo", "文博中心", CampusZone.EAST, 3, 39.733296, 116.176620, rectangle(190.0, 124.0, 0.0), "在文博中心外完成不包含他人正脸的合影。", 2, 1),
         landmark("south_shutong", "疏桐", CampusZone.SOUTH, 0, 39.729654, 116.167735, rectangle(110.0, 215.0, 0.0), "沿疏桐园公共道路寻找指定区域。", 2, 2),
-        landmark("south_boya", "博雅", CampusZone.SOUTH, 1, 39.726251, 116.169149, rectangle(110.0, 72.0, 0.0), "在博雅园公共区域完成现场任务。", 1, 1),
+        landmark("south_boya", "博雅", CampusZone.SOUTH, 1, 39.726341, 116.169149, rectangle(110.0, 72.0, 0.0), "在博雅园公共区域完成现场任务。", 1, 1),
         landmark("south_lijiao", "理教", CampusZone.SOUTH, 2, 39.730289, 116.171439, rectangle(136.0, 89.0, 0.0), "寻找理科教学楼入口附近的校园标识。", 1, 3),
         landmark("south_industrial_ecology", "工业生态楼", CampusZone.SOUTH, 3, 39.726058, 116.171010, rectangle(132.0, 47.0, 0.0), "在工业生态楼外选择安全位置完成打卡。", 2, 1),
     )
