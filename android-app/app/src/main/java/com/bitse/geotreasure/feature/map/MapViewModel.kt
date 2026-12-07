@@ -254,7 +254,6 @@ class MapViewModel(
         locationJob = null
         locationWatchdogJob?.cancel()
         locationWatchdogJob = null
-        locationProvider.stopLocationUpdates()
         mutableUiState.update {
             it.copy(userLocation = null, locationSignalActive = false, distanceToSelectedMeters = null)
         }
@@ -320,10 +319,6 @@ class MapViewModel(
         }
     }
 
-    override fun onCleared() {
-        locationProvider.stopLocationUpdates()
-        super.onCleared()
-    }
 }
 
 internal fun CheckInArea.debugRadiusMeters(): Double = when (this) {

@@ -2,17 +2,18 @@ package com.bitse.geotreasure.core.location
 
 import android.content.Context
 import android.os.SystemClock
+import android.util.Log
 import com.amap.api.location.AMapLocation
 import com.amap.api.location.AMapLocationClient
 import com.amap.api.location.AMapLocationClientOption
+import com.amap.api.location.AMapLocationListener
+import com.bitse.geotreasure.BuildConfig
 import com.bitse.geotreasure.core.common.AppError
 import com.bitse.geotreasure.core.common.AppResult
 import com.bitse.geotreasure.core.model.GeoPoint
 import com.bitse.geotreasure.core.model.LocationSample
 import com.bitse.geotreasure.core.model.LocationSourceKind
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.Instant
@@ -23,30 +24,48 @@ class AmapLocationProvider(
 ) : LocationProvider {
     private val appContext = context.applicationContext
     private var client: AMapLocationClient? = null
-
-    override fun observeLocations(): Flow<LocationSample> = callbackFlow {
-        if (!privacyManager.isAccepted.value) {
-            close(IllegalStateException("AMap privacy consent is required before location starts"))
-            return@callbackFlow
-        }
-
-        val locationClient = getOrCreateClient()
-        locationClient.setLocationListener { location ->
-            if (location != null && location.errorCode == 0) {
-                trySend(
-                    LocationSample(
+    private var activeListener: AMapLocationListener? = null
+    private val feed = SharedLocationFeed<LocationSample>(
+        start = { emit ->
+            check(privacyManager.isAccepted.value) { "AMap privacy consent is required before location starts" }
+            val sdk = getOrCreateClient()
+            val acquisitionStartedAt = SystemClock.elapsedRealtime()
+            var firstFixLogged = false
+            val listener = AMapLocationListener { location ->
+                if (location != null && location.errorCode == 0) {
+                    if (!firstFixLogged) {
+                        firstFixLogged = true
+                        debugLog("first_fix elapsedMs=${SystemClock.elapsedRealtime() - acquisitionStartedAt} source=${location.toSourceKind()} accuracy=${location.accuracy}")
+                    }
+                    emit(LocationSample(
                         point = GeoPoint(location.latitude, location.longitude),
                         accuracyMeters = location.accuracy,
                         capturedAt = Instant.fromEpochMilliseconds(location.time),
                         source = location.toSourceKind(),
                         elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos(),
-                    ),
-                )
+                    ))
+                } else if (location != null) {
+                    // Do not log coordinates, keys, tokens or SDK locationDetail.
+                    debugLog("sdk_error code=${location.errorCode} source=${location.toSourceKind()}")
+                }
             }
-        }
-        locationClient.startLocation()
-        awaitClose { locationClient.stopLocation() }
-    }
+            activeListener = listener
+            sdk.setLocationListener(listener)
+            debugLog("acquisition_start")
+            sdk.startLocation()
+        },
+        stop = {
+            val listener = activeListener
+            activeListener = null
+            client?.let { sdk ->
+                try { sdk.stopLocation() }
+                finally { if (listener != null) sdk.unRegisterLocationListener(listener) }
+            }
+            debugLog("acquisition_stop")
+        },
+    )
+
+    override fun observeLocations(): Flow<LocationSample> = feed.observe()
 
     override suspend fun getCurrentLocation(): AppResult<LocationSample> {
         val sample = withTimeoutOrNull(LOCATION_TIMEOUT_MILLIS) {
@@ -66,7 +85,7 @@ class AmapLocationProvider(
     }
 
     override fun stopLocationUpdates() {
-        client?.stopLocation()
+        feed.stopAll()
     }
 
     private fun getOrCreateClient(): AMapLocationClient = client ?: AMapLocationClient(appContext).also {
@@ -76,8 +95,8 @@ class AmapLocationProvider(
                 interval = LOCATION_INTERVAL_MILLIS
                 isOnceLocation = false
                 isNeedAddress = false
-                setGpsFirst(true)
-                setGpsFirstTimeout(GPS_FIRST_TIMEOUT_MILLIS)
+                // Keep GPS + network high accuracy, without holding back a first network fix.
+                setGpsFirst(false)
                 setLocationCacheEnable(false)
                 setSensorEnable(true)
                 setWifiScan(true)
@@ -90,7 +109,10 @@ class AmapLocationProvider(
     companion object {
         private const val LOCATION_INTERVAL_MILLIS = 1_000L
         private const val LOCATION_TIMEOUT_MILLIS = 12_000L
-        private const val GPS_FIRST_TIMEOUT_MILLIS = 10_000L
+    }
+
+    private fun debugLog(message: String) {
+        if (BuildConfig.DEBUG) Log.i("PinjiLocation", message)
     }
 }
 
