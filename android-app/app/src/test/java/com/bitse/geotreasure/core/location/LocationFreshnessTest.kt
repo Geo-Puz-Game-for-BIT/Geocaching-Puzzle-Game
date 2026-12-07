@@ -36,6 +36,22 @@ class LocationFreshnessTest {
     }
 
     @Test
+    fun fractionalSecondBeyondWindow_isStale() {
+        val expired = sample(5L).copy(
+            capturedAt = Instant.fromEpochMilliseconds(now.toEpochMilliseconds() - 5_001),
+        )
+        assertFalse(LocationFreshness.isFresh(expired, now))
+    }
+
+    @Test
+    fun fractionalSecondInFuture_isNotFresh() {
+        val future = sample(0L).copy(
+            capturedAt = Instant.fromEpochMilliseconds(now.toEpochMilliseconds() + 1),
+        )
+        assertFalse(LocationFreshness.isFresh(future, now))
+    }
+
+    @Test
     fun futureTimestamp_isNotFresh() {
         val future = LocationSample(
             point = GeoPoint(39.0, 116.0),

@@ -28,7 +28,9 @@ object LocationFreshness {
         maxAgeSeconds: Long = MAX_CHECK_IN_LOCATION_AGE_SECONDS,
     ): Boolean {
         if (sample == null) return false
-        val age = ageSeconds(sample, now)
-        return age in 0..maxAgeSeconds
+        if (maxAgeSeconds < 0) return false
+        val ageMillis = now.toEpochMilliseconds() - sample.capturedAt.toEpochMilliseconds()
+        // Do not truncate: +1 ms into the future and 5.001 s old must both fail.
+        return ageMillis >= 0 && ageMillis.toDouble() <= maxAgeSeconds.toDouble() * 1000.0
     }
 }
