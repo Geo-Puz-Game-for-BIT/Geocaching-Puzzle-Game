@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bitse.geotreasure.core.model.CampusZone
 import com.bitse.geotreasure.core.model.Landmark
@@ -50,13 +51,17 @@ import com.bitse.geotreasure.core.ui.theme.Surface as BrandSurface
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.receiveAsFlow
 
 data class CheckInResultUiState(
     val checkInId: String,
     val landmarkId: String,
     val grantedFragmentTitle: String?,
+    /** 当前账号已完成的地标 id（权威源：ExplorationProgressStore），决定哪些碎片格显示缩略图。 */
+    val completedLandmarkIds: Set<String> = emptySet(),
 ) {
     val landmark: Landmark?
         get() = LiangxiangTreasureCatalog.landmarks.firstOrNull { it.id == landmarkId }
@@ -73,11 +78,19 @@ sealed interface CheckInResultEffect { data class NavigateToPuzzle(val puzzleId:
 class CheckInResultViewModel(
     checkInId: String,
     landmarkId: String,
+    completedLandmarkIds: StateFlow<Set<String>>,
 ) : ViewModel() {
     private val mutableUiState = MutableStateFlow(
         CheckInResultUiState(checkInId, landmarkId, LiangxiangTreasureCatalog.landmarks.firstOrNull { it.id == landmarkId }?.name),
     )
-    val uiState: StateFlow<CheckInResultUiState> = mutableUiState.asStateFlow()
+    // 打卡完成数随权威源实时更新：已打卡的显示缩略图，未打卡的显示问号；x/4 同步变化。
+    val uiState: StateFlow<CheckInResultUiState> = completedLandmarkIds.map { completed ->
+        mutableUiState.value.copy(completedLandmarkIds = completed)
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = mutableUiState.value,
+    )
     private val effectChannel = Channel<CheckInResultEffect>(Channel.BUFFERED)
     val effects = effectChannel.receiveAsFlow()
 
@@ -91,10 +104,11 @@ class CheckInResultViewModel(
         fun factory(
             checkInId: String,
             landmarkId: String,
+            completedLandmarkIds: StateFlow<Set<String>>,
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                CheckInResultViewModel(checkInId, landmarkId) as T
+                CheckInResultViewModel(checkInId, landmarkId, completedLandmarkIds) as T
         }
     }
 }
@@ -175,17 +189,20 @@ fun CheckInResultScreen(
 
             Spacer(Modifier.height(26.dp))
             if (landmark != null) {
-                FragmentGrid(landmark = landmark)
+                FragmentGrid(landmark = landmark, completedLandmarkIds = state.completedLandmarkIds)
                 Spacer(Modifier.height(14.dp))
+                val zoneDone = LiangxiangTreasureCatalog.landmarks
+                    .count { it.campusZone == landmark.campusZone && it.id in state.completedLandmarkIds }
+                val zoneTotal = LiangxiangTreasureCatalog.landmarks.count { it.campusZone == landmark.campusZone }
                 Text(
-                    "${landmark.name}碎片自动归位 · ${zoneFullName(landmark.campusZone)} ${landmark.pieceIndex + 1}/4 点亮",
+                    "${landmark.name}碎片自动归位 · ${zoneFullName(landmark.campusZone)} $zoneDone/$zoneTotal 点亮",
                     style = AppText.tiny,
                     color = OnSurfaceVariant,
                 )
             }
 
             Spacer(Modifier.height(22.dp))
-            RewardCard(landmark = landmark)
+            RewardCard(landmark = landmark, completedLandmarkIds = state.completedLandmarkIds)
 
             Spacer(Modifier.weight(1f))
             AppButton(
@@ -207,7 +224,7 @@ fun CheckInResultScreen(
 
 /** 2×2 碎片格：已归位 #DCE5E1 上叠地标图，本块高亮描边；未归位灰格 */
 @Composable
-private fun FragmentGrid(landmark: Landmark) {
+private fun FragmentGrid(landmark: Landmark, completedLandmarkIds: Set<String>) {
     val zonePeers = LiangxiangTreasureCatalog.landmarks
         .filter { it.campusZone == landmark.campusZone }
         .sortedBy { it.pieceIndex }
@@ -219,17 +236,29 @@ private fun FragmentGrid(landmark: Landmark) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 rowPeers.forEach { peer ->
                     val isCurrent = peer.id == landmark.id
+                    val owned = peer.id in completedLandmarkIds
                     Box(
                         Modifier
                             .size(73.dp)
                             .clip(RoundedCornerShape(10.dp))
                             .background(FragmentCell),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        com.bitse.geotreasure.core.ui.components.LandmarkImage(
-                            landmarkId = peer.id,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                        if (isCurrent) {
+                        // 未打卡的地标不显示缩略图，用问号占位；已打卡才显示对应地标图。
+                        if (owned) {
+                            com.bitse.geotreasure.core.ui.components.LandmarkImage(
+                                landmarkId = peer.id,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        } else {
+                            Text(
+                                "?",
+                                fontSize = 28.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF9AA79E),
+                            )
+                        }
+                        if (isCurrent && owned) {
                             Box(
                                 Modifier
                                     .fillMaxSize()
@@ -246,7 +275,7 @@ private fun FragmentGrid(landmark: Landmark) {
 
 /** 奖励卡（原型 #FFFEFA 372×82）：金渐变圆 + 「X碎片 ×1」+ 片区位置 + 金色计数 */
 @Composable
-private fun RewardCard(landmark: Landmark?) {
+private fun RewardCard(landmark: Landmark?, completedLandmarkIds: Set<String>) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -281,8 +310,12 @@ private fun RewardCard(landmark: Landmark?) {
                     color = OnSurfaceVariant,
                 )
             }
+            val (done, total) = if (landmark != null) {
+                val peers = LiangxiangTreasureCatalog.landmarks.filter { it.campusZone == landmark.campusZone }
+                peers.count { it.id in completedLandmarkIds } to peers.size
+            } else 0 to 0
             Text(
-                "4/4",
+                "$done/$total",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
                 color = GoldText,

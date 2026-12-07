@@ -182,14 +182,18 @@ fun RecordsScreen(
     onBack: () -> Unit,
     onOpenMap: () -> Unit,
     onOpenPuzzle: () -> Unit,
-    /** 设置页动作：切换账号 / 退出登录（均走账号中心）、开发者调试（跳地图展开调试面板）。 */
-    onSwitchAccount: () -> Unit = {},
-    onLogout: () -> Unit = {},
+    /** 设置页动作：账号中心（切换/退出均在此完成）、开发者调试（跳地图展开调试面板）。 */
+    onAccountCenter: () -> Unit = {},
     onOpenDebug: () -> Unit = {},
+    /** 字体个性化：选项列表 / 当前选中 key / 选择回调（AppFontStore 提供）。 */
+    fontOptions: List<com.bitse.geotreasure.core.ui.theme.AppFontOption> = emptyList(),
+    currentFontKey: String = "",
+    onSelectFont: (String) -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var showSettings by remember { mutableStateOf(false) }
+    var showFontPicker by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color(0xFFF8F7F2),
@@ -271,11 +275,11 @@ fun RecordsScreen(
             title = { Text("设置") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    SettingsItem(icon = Icons.Outlined.SwitchAccount, label = "切换账号") {
-                        showSettings = false; onSwitchAccount()
+                    SettingsItem(icon = Icons.Outlined.SwitchAccount, label = "账号中心") {
+                        showSettings = false; onAccountCenter()
                     }
-                    SettingsItem(icon = Icons.Outlined.Logout, label = "退出登录") {
-                        showSettings = false; onLogout()
+                    SettingsItem(icon = Icons.Outlined.Settings, label = "更换字体") {
+                        showSettings = false; showFontPicker = true
                     }
                     SettingsItem(icon = Icons.Outlined.Build, label = "开发者调试") {
                         showSettings = false; onOpenDebug()
@@ -283,6 +287,28 @@ fun RecordsScreen(
                 }
             },
             confirmButton = { TextButton(onClick = { showSettings = false }) { Text("关闭") } },
+        )
+    }
+
+    // 更换字体：默认标准正楷（衬线），不随系统个性化字体改动；用户可自选三档。
+    if (showFontPicker) {
+        AlertDialog(
+            onDismissRequest = { showFontPicker = false },
+            title = { Text("更换字体") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    fontOptions.forEach { option ->
+                        SettingsItem(
+                            icon = Icons.Outlined.Settings,
+                            label = option.label + if (option.key == currentFontKey) "（当前）" else "",
+                        ) {
+                            onSelectFont(option.key)
+                            showFontPicker = false
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showFontPicker = false }) { Text("关闭") } },
         )
     }
 }
