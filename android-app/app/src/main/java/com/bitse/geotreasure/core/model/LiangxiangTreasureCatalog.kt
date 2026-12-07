@@ -11,12 +11,12 @@ object LiangxiangTreasureCatalog {
     // 坐标/占地：2026-11-14 实测校准值（P01 真实地图地标定位），矩形占地为轴对齐宽×高（米），
     // 学服为圆形半径 56m；占地同时用于地图区域叠加层与本地到点演示判定。
     val landmarks: List<Landmark> = listOf(
-        landmark("north_lake", "北湖", CampusZone.NORTH, 0, 39.734934, 116.170196, rectangle(390.0, 202.0, 0.0), "沿湖岸寻找具有校园辨识度的取景点。", 1, 4, listOf(
+        landmark("north_lake", "北湖", CampusZone.NORTH, 0, 39.734934, 116.170196, northLakeCheckInArea(), "沿湖岸寻找具有校园辨识度的取景点。", 1, 4, listOf(
             GeoPoint(39.735705, 116.170333),
             GeoPoint(39.734873, 116.168265),
             GeoPoint(39.734074, 116.170034),
         )),
-        landmark("north_zongjiao", "综教", CampusZone.NORTH, 1, 39.733317, 116.171304, rectangle(177.0, 89.0, 0.0), "观察综合教学楼入口附近的建筑标识。", 1, 1),
+        landmark("north_zongjiao", "综教", CampusZone.NORTH, 1, 39.733317, 116.171304, northZongjiaoCheckInArea(), "观察综合教学楼入口附近的建筑标识。", 1, 1),
         landmark("north_student_service", "学服", CampusZone.NORTH, 2, 39.732696, 116.167787, circle(56.0), "在学生服务中心外选择不影响通行的位置完成任务。", 1, 1),
         landmark("north_library", "图书馆", CampusZone.NORTH, 3, 39.731851, 116.171335, rectangle(149.0, 97.0, 0.0), "寻找徐特立图书馆具有代表性的外立面。", 2, 3),
         landmark("east_gantang", "甘棠", CampusZone.EAST, 0, 39.736011, 116.173911, rectangle(184.0, 81.0, 0.0), "在甘棠园公共区域寻找任务标志。", 1, 1),
@@ -80,6 +80,24 @@ object LiangxiangTreasureCatalog {
     )
 
     private fun circle(radiusMeters: Double) = CircularCheckInArea(radiusMeters)
+
+    // 综教修正.json: preserve the existing anchor and rebase the edited absolute boundary.
+    private fun northZongjiaoCheckInArea() = PolygonCheckInArea(listOf(
+        LocalOffsetMeters(-88.860039, -32.318778),
+        LocalOffsetMeters(1.025854, -32.072559),
+        LocalOffsetMeters(86.566029, -32.513750),
+        LocalOffsetMeters(86.345271, 50.532399),
+        LocalOffsetMeters(-89.766849, 51.187995),
+    ))
+
+    // 北湖打卡范围修正.json, GCJ02 local offsets; anchor and reveal points unchanged.
+    private fun northLakeCheckInArea() = PolygonCheckInArea(listOf(
+        LocalOffsetMeters(-195.0, -101.0),
+        LocalOffsetMeters(0.637893, -101.998418),
+        LocalOffsetMeters(195.0, -101.0),
+        LocalOffsetMeters(195.0, 101.0),
+        LocalOffsetMeters(-195.0, 101.0),
+    ))
 
     private fun rectangle(
         widthMeters: Double,

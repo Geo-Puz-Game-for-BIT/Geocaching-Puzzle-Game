@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "pinji-landmark-area-handoff/1",
+  "coordinateSystem": "GCJ02",
+  "landmarkId": "lmk_north_zongjiao",
+  "expectedAnchor": {
+    "latitude": 39.733317,
+    "longitude": 116.171304
+  },
+  "sourceAnchor": {
+    "latitude": 39.73335827,
+    "longitude": 116.17129064
+  },
+  "updateFields": [
+    "checkInArea"
+  ],
+  "patch": {
+    "checkInArea": {
+      "type": "polygon",
+      "vertices": [
+        {
+          "eastMeters": -88.860039,
+          "northMeters": -32.318778
+        },
+        {
+          "eastMeters": 1.025854,
+          "northMeters": -32.072559
+        },
+        {
+          "eastMeters": 86.566029,
+          "northMeters": -32.51375
+        },
+        {
+          "eastMeters": 86.345271,
+          "northMeters": 50.532399
+        },
+        {
+          "eastMeters": -89.766849,
+          "northMeters": 51.187995
+        }
+      ]
+    }
+  },
+  "sourceSha256": "26b86992100ce39c6a5c9c52600b475d3e5a5d830cb1b850ba8d588694ee39e5",
+  "sourceFilename": "综教修正.json",
+  "note": "Only area update. Source anchor was moved; vertices rebased to old anchor to preserve absolute positions. Ignore bundled doors and regions."
+}

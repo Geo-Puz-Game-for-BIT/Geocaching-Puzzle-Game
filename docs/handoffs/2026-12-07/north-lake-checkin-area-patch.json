@@ -1,0 +1,42 @@
+{
+  "schemaVersion": "pinji-landmark-area-handoff/1",
+  "coordinateSystem": "GCJ02",
+  "landmarkId": "lmk_north_lake",
+  "expectedAnchor": {
+    "latitude": 39.734934,
+    "longitude": 116.170196
+  },
+  "updateFields": [
+    "checkInArea"
+  ],
+  "patch": {
+    "checkInArea": {
+      "type": "polygon",
+      "vertices": [
+        {
+          "eastMeters": -194.99999999866338,
+          "northMeters": -101.00000000113344
+        },
+        {
+          "eastMeters": 0.6378926523292836,
+          "northMeters": -101.99841847992515
+        },
+        {
+          "eastMeters": 195.0000000010937,
+          "northMeters": -101.00000000113344
+        },
+        {
+          "eastMeters": 195.00000000230887,
+          "northMeters": 101.00000000034333
+        },
+        {
+          "eastMeters": -194.99999999744819,
+          "northMeters": 100.99999999955327
+        }
+      ]
+    }
+  },
+  "sourceSha256": "1518e0ab3a1e542370b8fd6404bea740ac143a94a4c5b5daee601470dcafacb2",
+  "sourceFilename": "北湖打卡范围修正.json",
+  "applyBy": "D, after comparing current online anchor; not automatically applied"
+}
