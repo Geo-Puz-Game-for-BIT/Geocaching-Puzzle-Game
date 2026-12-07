@@ -261,13 +261,6 @@ private fun AccountCenterContent(
 
             SectionLabel("通用")
             AccountMenuRow(
-                icon = Icons.Rounded.Settings,
-                title = "设置",
-                subtitle = "更多功能将随版本更新开放",
-                trailingLabel = "即将开放",
-                enabled = false,
-            )
-            AccountMenuRow(
                 icon = Icons.Rounded.Info,
                 title = "关于",
                 subtitle = "校园地标寻宝 ${BuildConfig.VERSION_NAME}" +
@@ -387,6 +380,6 @@ private fun AccountMenuRow(
 
 /** 本文件内的轻量文字样式引用（避免与 demo 文件互相依赖）。 */
 private object AppTextDefaults {
-    val small get() = com.bitse.geotreasure.core.ui.theme.AppText.small
-    val caption get() = com.bitse.geotreasure.core.ui.theme.AppText.caption
+    val small @Composable get() = com.bitse.geotreasure.core.ui.theme.AppText.small
+    val caption @Composable get() = com.bitse.geotreasure.core.ui.theme.AppText.caption
 }

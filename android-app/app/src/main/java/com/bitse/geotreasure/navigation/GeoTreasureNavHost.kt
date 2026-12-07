@@ -26,6 +26,8 @@ import com.bitse.geotreasure.feature.map.MapViewModel
 import com.bitse.geotreasure.feature.puzzle.PuzzleScreen
 import com.bitse.geotreasure.feature.puzzle.PuzzleViewModel
 import com.bitse.geotreasure.feature.records.RecordsScreen
+import com.bitse.geotreasure.core.ui.theme.AppFontStore
+import com.bitse.geotreasure.core.ui.theme.AppFontOptions
 import com.bitse.geotreasure.feature.records.RecordsViewModel
 import com.bitse.geotreasure.feature.uiworkpack.AccountCenterScreen
 import com.bitse.geotreasure.feature.uiworkpack.WorkpackDemoScreen
@@ -48,6 +50,7 @@ fun GeoTreasureNavHost() {
     val navController = rememberNavController()
     val application = LocalContext.current.applicationContext as GeoTreasureApplication
     val container = application.container
+    val fontStore = remember { AppFontStore(application) }
     // 设置页「开发者调试」入口：从我的页跳地图时展开调试面板（面板本身在地图页，入口不在地图显示）
     var debugPanelOpen by remember { mutableStateOf(false) }
     // 真实账号态（D 的 AccountSession）：我的页面账号名随登录/换号刷新
@@ -175,6 +178,7 @@ fun GeoTreasureNavHost() {
                 factory = CheckInResultViewModel.factory(
                     checkInId = checkInId,
                     landmarkId = landmarkId,
+                    completedLandmarkIds = container.explorationProgressStore.completedLandmarkIds,
                 ),
             )
             CheckInResultScreen(
@@ -224,8 +228,10 @@ fun GeoTreasureNavHost() {
                     }
                 },
                 onOpenPuzzle = { navController.navigate(AppRoutes.puzzle(LiangxiangTreasureCatalog.PUZZLE_ID)) },
-                onSwitchAccount = { navController.navigate(AppRoutes.ACCOUNT) },
-                onLogout = { navController.navigate(AppRoutes.ACCOUNT) },
+                onAccountCenter = { navController.navigate(AppRoutes.ACCOUNT) },
+                fontOptions = AppFontOptions,
+                currentFontKey = fontStore.selectedKey.collectAsState().value,
+                onSelectFont = { fontStore.select(it) },
                 onOpenDebug = {
                     debugPanelOpen = true
                     navController.navigate(AppRoutes.MAP) { popUpTo(AppRoutes.MAP) { inclusive = false }; launchSingleTop = true }

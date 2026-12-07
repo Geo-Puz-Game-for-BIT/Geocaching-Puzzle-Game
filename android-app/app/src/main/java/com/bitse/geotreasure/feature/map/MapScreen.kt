@@ -273,7 +273,7 @@ fun MapScreen(
                     liveScoutCenter = uiState.renderState.liveScoutCenter,
                     holeScreenPos = { landmark -> amapMarkerScreens[landmark.id] },
                     markerScreenPos = amapMarkerScreens.filterKeys { id ->
-                        id in uiState.renderState.visibleLandmarkIds && id !in uiState.renderState.completedLandmarkIds
+                        id in uiState.renderState.visibleLandmarkIds
                     },
                     geoFrame = amapFogFrame,
                     modifier = Modifier.fillMaxSize(),

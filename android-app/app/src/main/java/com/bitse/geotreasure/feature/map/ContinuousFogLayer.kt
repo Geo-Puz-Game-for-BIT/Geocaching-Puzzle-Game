@@ -52,7 +52,7 @@ private const val CloudBlueGain = 0.95f
 private const val CompletedFeatherM = 26f
 private const val ExploredOpeningStrength = 0.42f
 private const val LiveOpeningStrength = 0.82f
-private const val MarkerCutoutRadiusDp = 30
+private const val MarkerCutoutRadiusDp = 38 // 覆盖 36dp 水滴图标全形，边界处不被雾羽化边缘压住
 
 /** Screen position and local map scale at the same geographic anchor. */
 internal data class ContinuousFogFrame(
@@ -125,8 +125,9 @@ internal fun ContinuousFogLayer(
                 // 实时揭雾独立于校区遮罩：羽化圆可跨校界，校外临时可见、走过后由云场重新覆盖。
                 current?.let { drawLiveReveal(target, it) }
             target.restoreToCount(saved)
-            if (boundary != null && markerCenters.isNotEmpty()) {
-                drawMarkerCutouts(target, transform, boundary.path, markerCenters, MarkerCutoutRadiusDp.dp.toPx())
+            if (markerCenters.isNotEmpty()) {
+                // 不限制校界：边界处地标两侧都可能有雾，开孔需跨校界才能让图标完整透出。
+                drawMarkerCutouts(target, markerCenters, MarkerCutoutRadiusDp.dp.toPx())
             }
         }
     }
@@ -275,14 +276,10 @@ private fun viewportInGround(transform: Matrix, viewport: RectF): RectF {
 
 private fun drawMarkerCutouts(
     canvas: AndroidCanvas,
-    groundToScreen: Matrix,
-    fence: Path,
     markers: Collection<Offset>,
     radius: Float,
 ) {
     val state = canvas.save()
-    val screenFence = Path(fence).apply { transform(groundToScreen) }
-    canvas.clipPath(screenFence)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT)
     }
