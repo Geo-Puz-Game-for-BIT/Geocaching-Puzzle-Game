@@ -34,6 +34,13 @@ const boyaFineTuneMigration = readFileSync(
   ),
   "utf8",
 );
+const boyaSecondShiftMigration = readFileSync(
+  new URL(
+    "../migrations/20261207090000_shift_south_boya_north_10m_again.sql",
+    import.meta.url,
+  ),
+  "utf8",
+);
 
 function mutatedFixture(): CampusCatalogFixture {
   return structuredClone(fixture);
@@ -51,16 +58,23 @@ describe("canonical campus contract", () => {
         latitude: Number(match.groups!.latitude),
         longitude: Number(match.groups!.longitude),
       }));
-    const overrides = [...boyaFineTuneMigration.matchAll(
-      /UPDATE landmarks SET\s+latitude = (?<latitude>[0-9.]+),\s+longitude = (?<longitude>[0-9.]+),[\s\S]*?WHERE id = '(?<id>lmk_[a-z_]+)';/g,
-    )].map((match) => ({
-      id: match.groups!.id,
-      latitude: Number(match.groups!.latitude),
-      longitude: Number(match.groups!.longitude),
-    }));
-    const effective = entries.map((entry) => (
-      overrides.find((override) => override.id === entry.id) ?? entry
-    ));
+    const overrideMigrations = [boyaFineTuneMigration, boyaSecondShiftMigration];
+    const effective = entries.map((entry) => {
+      let current = entry;
+      for (const migration of overrideMigrations) {
+        const override = [...migration.matchAll(
+          /UPDATE landmarks SET\s+latitude = (?<latitude>[0-9.]+),\s+longitude = (?<longitude>[0-9.]+),[\s\S]*?WHERE id = '(?<id>lmk_[a-z_]+)';/g,
+        )].find((match) => match.groups!.id === current.id);
+        if (override) {
+          current = {
+            id: current.id,
+            latitude: Number(override.groups!.latitude),
+            longitude: Number(override.groups!.longitude),
+          };
+        }
+      }
+      return current;
+    });
     const expected = fixture.landmarks.map(({ id, latitude, longitude }) => ({ id, latitude, longitude }));
 
     expect(effective).toHaveLength(12);

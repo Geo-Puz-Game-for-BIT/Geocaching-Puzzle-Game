@@ -55,7 +55,7 @@ class LiangxiangTreasureCatalogTest {
         assertEquals(116.171335, points.getValue("lmk_north_library").point.longitude, 0.000001)
         assertEquals(39.734705, points.getValue("lmk_east_qinyuan").point.latitude, 0.000001)
         assertEquals(116.176207, points.getValue("lmk_east_qinyuan").point.longitude, 0.000001)
-        assertEquals(39.726251, points.getValue("lmk_south_boya").point.latitude, 0.000001)
+        assertEquals(39.726341, points.getValue("lmk_south_boya").point.latitude, 0.000001)
         assertEquals(116.169149, points.getValue("lmk_south_boya").point.longitude, 0.000001)
         assertEquals(39.726058, points.getValue("lmk_south_industrial_ecology").point.latitude, 0.000001)
         assertEquals(116.171010, points.getValue("lmk_south_industrial_ecology").point.longitude, 0.000001)
