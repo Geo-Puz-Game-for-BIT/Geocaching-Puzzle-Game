@@ -367,11 +367,6 @@ fun MapScreen(
                 BannerBar(text=message,tone=BannerTone.Warn,actionLabel="重试地标",
                     onAction={viewModel.onAction(MapAction.Retry)},modifier=Modifier.clip(RoundedCornerShape(12.dp)))
             }
-            if (experienceState.account.canReadMap) uiState.debugRevealLabel?.let { label ->
-                BannerBar(text = "测试预览：$label 全部揭雾与地标显示（不计入进度）",
-                    tone = BannerTone.Warn, actionLabel = "恢复真实状态",
-                    onAction = { viewModel.onAction(MapAction.SetDebugReveal()) })
-            }
             if (experienceState.account.canReadMap && uiState.debugEnabled && uiState.debugPanelExpanded) {
                 androidx.compose.ui.window.Dialog(onDismissRequest={viewModel.onAction(MapAction.ToggleDebugPanel)}) {
                 Surface(shape=RoundedCornerShape(16.dp),color=MaterialTheme.colorScheme.surface) {
