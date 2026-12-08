@@ -1,3 +1,5 @@
+// AI辅助：Codex 参与地图或定位回归用例的设计与代码修订，保留项目既有接口与注释。
+// 核验依据：提交记录与测试及交付文档；本标注不代替真机验收。
 package com.bitse.geotreasure.core.location
 
 import com.bitse.geotreasure.core.common.AppResult
