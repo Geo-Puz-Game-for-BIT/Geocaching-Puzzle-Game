@@ -68,7 +68,8 @@ class MapViewModel(
                 accountSession!!.context.collectLatest { context ->
                     if(previous.identity!=context.identity || context.isBlocked || context.identity==null)mutableUiState.update {
                         it.copy(landmarks=emptyList(),selectedLandmarkId=null,revealedLandmarkIds=emptySet(),exploredCenters=emptyList(),
-                            debugAreaOverrides=emptyMap(),debugPointOverrides=emptyMap(),debugMoveSelected=false)
+                            debugAreaOverrides=emptyMap(),debugPointOverrides=emptyMap(),debugMoveSelected=false,
+                            debugRevealAll=false,debugRevealZone=null)
                     }
                     previous=context
                     accountCatalog.useAccount(context)
@@ -150,7 +151,8 @@ class MapViewModel(
             }
             is MapAction.OpenLandmark -> effectChannel.trySend(MapEffect.NavigateToLandmark(action.landmarkId))
             MapAction.ToggleDebugPanel -> mutableUiState.update { it.copy(debugPanelExpanded = !it.debugPanelExpanded) }
-            MapAction.ToggleDebugRevealAll -> mutableUiState.update { it.copy(debugRevealAll = !it.debugRevealAll) }
+            MapAction.ToggleDebugRevealAll -> mutableUiState.update { it.withDebugReveal(all = !it.debugRevealAll) }
+            is MapAction.SetDebugReveal -> mutableUiState.update { it.withDebugReveal(action.all, action.zone) }
             MapAction.ToggleDebugScoutRange -> mutableUiState.update { it.copy(debugShowScoutRange = !it.debugShowScoutRange) }
             MapAction.ToggleDebugMoveSelected -> mutableUiState.update {
                 if (it.selectedLandmarkId == null) it else it.copy(debugMoveSelected = !it.debugMoveSelected)

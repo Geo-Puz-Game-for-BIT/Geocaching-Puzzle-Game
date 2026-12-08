@@ -171,6 +171,7 @@ internal fun FogOverlay(
     geoFrame: FogGeoFrame? = null,
     modifier: Modifier = Modifier,
     geoAnchor: GeoPoint? = null,
+    debugRevealAreas: List<List<GeoPoint>> = emptyList(),
 ) {
     val anchor = remember(landmarks, geoAnchor, geoFrame?.anchorPoint) { fogRenderAnchor(landmarks, geoFrame?.anchorPoint, geoAnchor) }
     val frame = geoFrame?.let {
@@ -194,6 +195,7 @@ internal fun FogOverlay(
             live = live,
             completedAreas = completedAreas,
             markerCenters = markerScreenPos.values,
+            debugRevealAreas = debugRevealAreas,
         )
         FogCompletionAnimation(landmarks, completedLandmarkIds, holeScreenPos, geoFrame)
     }

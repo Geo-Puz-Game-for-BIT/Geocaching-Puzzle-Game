@@ -5,6 +5,8 @@ import com.bitse.geotreasure.core.model.CheckInArea
 import com.bitse.geotreasure.core.model.Landmark
 import com.bitse.geotreasure.core.model.LocationSample
 import com.bitse.geotreasure.core.model.MapRenderState
+import com.bitse.geotreasure.core.model.CampusZone
+import com.bitse.geotreasure.core.model.CampusFences
 
 enum class LocationPermissionState {
     UNKNOWN,
@@ -38,6 +40,7 @@ data class MapUiState(
     val debugEnabled: Boolean = false,
     val debugPanelExpanded: Boolean = false,
     val debugRevealAll: Boolean = false,
+    val debugRevealZone: CampusZone? = null,
     val debugShowScoutRange: Boolean = false,
     val debugAreaOverrides: Map<String, CheckInArea> = emptyMap(),
     val debugPointOverrides: Map<String, GeoPoint> = emptyMap(),
@@ -55,9 +58,29 @@ data class MapUiState(
         get() = landmarksWithDebugOverrides.firstOrNull { it.id == selectedLandmarkId }
 
     val visibleLandmarkIds: Set<String>
-        get() = if (debugRevealAll) landmarks.mapTo(mutableSetOf()) { it.id }
+        get() = if (debugEnabled && debugRevealAll) landmarks.mapTo(mutableSetOf()) { it.id }
             else revealedLandmarkIds + completedLandmarkIds +
+                landmarks.filter { debugEnabled && it.campusZone == debugRevealZone }.map { it.id } +
                 (if (debugEnabled) setOfNotNull(selectedLandmarkId) else emptySet())
+
+    val debugRevealAreas: List<List<GeoPoint>>
+        get() = when {
+            !debugEnabled -> emptyList()
+            debugRevealAll -> CampusFences.allPolygons
+            debugRevealZone != null -> listOfNotNull(CampusFences.zones[debugRevealZone])
+            else -> emptyList()
+        }
+
+    val debugRevealLabel: String?
+        get() = if (!debugEnabled) null else if (debugRevealAll) "全校" else when (debugRevealZone) {
+            CampusZone.NORTH -> "北校区"
+            CampusZone.EAST -> "东校区"
+            CampusZone.SOUTH -> "南校区"
+            null -> null
+        }
+
+    fun withDebugReveal(all: Boolean = false, zone: CampusZone? = null): MapUiState =
+        if (!debugEnabled) this else copy(debugRevealAll = all, debugRevealZone = if (all) null else zone)
 
     val renderState: MapRenderState
         get() = MapRenderState(
@@ -69,7 +92,8 @@ data class MapUiState(
             completedLandmarkIds = completedLandmarkIds,
             revealedLandmarkIds = revealedLandmarkIds,
             visibleLandmarkIds = visibleLandmarkIds,
-            debugRevealAll = debugRevealAll,
+            debugRevealAll = debugEnabled && debugRevealAll,
+            debugRevealAreas = debugRevealAreas,
             debugShowScoutRange = debugShowScoutRange,
             debugDraggableLandmarkId = if (debugEnabled && debugMoveSelected) selectedLandmarkId else null,
         )
@@ -93,6 +117,7 @@ sealed interface MapAction {
     data class OpenLandmark(val landmarkId: String) : MapAction
     data object ToggleDebugPanel : MapAction
     data object ToggleDebugRevealAll : MapAction
+    data class SetDebugReveal(val all: Boolean = false, val zone: CampusZone? = null) : MapAction
     data object ToggleDebugScoutRange : MapAction
     data object ToggleDebugMoveSelected : MapAction
     data class AdjustDebugRadius(val deltaMeters: Double) : MapAction

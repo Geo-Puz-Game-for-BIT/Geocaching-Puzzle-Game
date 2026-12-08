@@ -76,6 +76,7 @@ internal fun ContinuousFogLayer(
     completedAreas: List<List<GeoPoint>>,
     modifier: Modifier = Modifier,
     markerCenters: Collection<Offset> = emptyList(),
+    debugRevealAreas: List<List<GeoPoint>> = emptyList(),
 ) {
     val assets = LocalContext.current.assets
     val cloud by produceState<Bitmap?>(null, assets) {
@@ -90,6 +91,9 @@ internal fun ContinuousFogLayer(
         }
     }
     val anchor = frame?.anchor
+    val debugPath = remember(anchor, debugRevealAreas) {
+        anchor?.let { groundPath(it, debugRevealAreas) }
+    }
     val boundary = remember(anchor, campusFences) {
         anchor?.let { buildBoundary(it, campusFences) }
     }
@@ -124,6 +128,16 @@ internal fun ContinuousFogLayer(
                 }
                 // 实时揭雾独立于校区遮罩：羽化圆可跨校界，校外临时可见、走过后由云场重新覆盖。
                 current?.let { drawLiveReveal(target, it) }
+                // Temporary display-only cutout; does not enter completed/explored masks.
+                debugPath?.let { path ->
+                    val savedDebug = target.save()
+                    boundary?.let { target.clipPath(it.path) }
+                    target.drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT)
+                        color = android.graphics.Color.BLACK
+                    })
+                    target.restoreToCount(savedDebug)
+                }
             target.restoreToCount(saved)
             if (markerCenters.isNotEmpty()) {
                 // 不限制校界：边界处地标两侧都可能有雾，开孔需跨校界才能让图标完整透出。

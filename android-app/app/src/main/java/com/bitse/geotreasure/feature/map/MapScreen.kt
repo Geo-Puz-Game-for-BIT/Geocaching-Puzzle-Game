@@ -265,7 +265,7 @@ fun MapScreen(
             )
             // P01 迷雾 v4（E「连续云层·步行开雾」）：云纹平铺 + 软件遮罩（校外恒1/校内0.35/
             // 羽化/揭雾），云场与遮罩锚定地理坐标（滑动/缩放跟随地图）；可见 marker 开小孔透出水滴
-            if (!uiState.renderState.debugRevealAll) {
+            run {
                 FogOverlay(
                     landmarks = uiState.renderState.landmarks,
                     completedLandmarkIds = uiState.renderState.completedLandmarkIds,
@@ -276,6 +276,7 @@ fun MapScreen(
                         id in uiState.renderState.visibleLandmarkIds
                     },
                     geoFrame = amapFogFrame,
+                    debugRevealAreas = uiState.renderState.debugRevealAreas,
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -365,6 +366,11 @@ fun MapScreen(
             uiState.landmarkMessage?.let { message ->
                 BannerBar(text=message,tone=BannerTone.Warn,actionLabel="重试地标",
                     onAction={viewModel.onAction(MapAction.Retry)},modifier=Modifier.clip(RoundedCornerShape(12.dp)))
+            }
+            if (experienceState.account.canReadMap) uiState.debugRevealLabel?.let { label ->
+                BannerBar(text = "测试预览：$label 全部揭雾与地标显示（不计入进度）",
+                    tone = BannerTone.Warn, actionLabel = "恢复真实状态",
+                    onAction = { viewModel.onAction(MapAction.SetDebugReveal()) })
             }
             if (experienceState.account.canReadMap && uiState.debugEnabled && uiState.debugPanelExpanded) {
                 androidx.compose.ui.window.Dialog(onDismissRequest={viewModel.onAction(MapAction.ToggleDebugPanel)}) {
@@ -511,6 +517,19 @@ private fun DeveloperMapDebugPanel(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text("地图调试", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            Text("一键测试预览：只改变显示，不完成打卡、不写探索进度。关闭或重启后恢复。",
+                style = MaterialTheme.typography.bodySmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("北区" to com.bitse.geotreasure.core.model.CampusZone.NORTH,
+                    "东区" to com.bitse.geotreasure.core.model.CampusZone.EAST,
+                    "南区" to com.bitse.geotreasure.core.model.CampusZone.SOUTH).forEach { (label, zone) ->
+                    OutlinedButton(onClick = { onAction(MapAction.SetDebugReveal(zone = zone)) }) { Text(label + "揭雾") }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Button(onClick = { onAction(MapAction.SetDebugReveal(all = true)) }) { Text("三区揭雾＋地标") }
+                OutlinedButton(onClick = { onAction(MapAction.SetDebugReveal()) }) { Text("恢复真实状态") }
+            }
             Text("已加载 ${state.landmarks.size} 个地标 · 可见 ${state.visibleLandmarkIds.size} 个",style=MaterialTheme.typography.bodySmall)
             if(state.landmarks.isEmpty()) {
                 Text(state.landmarkMessage ?: "地标尚未加载，调试开关不会伪造服务端地标")
@@ -555,9 +574,6 @@ private fun DeveloperMapDebugPanel(
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Button(onClick = { onAction(MapAction.ToggleDebugRevealAll) }) {
-                    Text(if (state.debugRevealAll) "恢复迷雾" else "显示全图")
-                }
                 Button(onClick = { onAction(MapAction.ToggleDebugScoutRange) }) {
                     Text(if (state.debugShowScoutRange) "隐藏侦查圈" else "显示侦查圈")
                 }

@@ -199,6 +199,7 @@ data class MapRenderState(
     val debugRevealAll: Boolean = false,
     val debugShowScoutRange: Boolean = false,
     val debugDraggableLandmarkId: String? = null,
+    val debugRevealAreas: List<List<GeoPoint>> = emptyList(),
 )
 
 sealed interface MapEvent {

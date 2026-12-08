@@ -174,7 +174,8 @@ class MapFogRegressionTest {
         val hidden = MapUiState(landmarks = listOf(landmark))
         assertTrue(hidden.visibleLandmarkIds.isEmpty())
         assertEquals(setOf(landmark.id), hidden.copy(revealedLandmarkIds = setOf(landmark.id)).visibleLandmarkIds)
-        assertEquals(setOf(landmark.id), hidden.copy(debugRevealAll = true).visibleLandmarkIds)
+        assertTrue(hidden.copy(debugRevealAll = true).visibleLandmarkIds.isEmpty())
+        assertEquals(setOf(landmark.id), hidden.copy(debugEnabled = true, debugRevealAll = true).visibleLandmarkIds)
     }
 
     @Test
