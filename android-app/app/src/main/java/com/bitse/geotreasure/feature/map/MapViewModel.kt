@@ -58,6 +58,13 @@ class MapViewModel(
     private val accountCatalog = if(hasCloudApi && accountSession!=null)AccountBoundLandmarks(landmarkRepository)else null
 
     init {
+        viewModelScope.launch {
+            explorationProgressStore.campusCompletion.collect { completion ->
+                mutableUiState.update { it.copy(campusCompletion =
+                    if (isCurrentCampusCompletion(completion)) completion
+                    else com.bitse.geotreasure.core.model.CampusCompletionState()) }
+            }
+        }
         if(accountCatalog==null)loadLandmarks() else {
             viewModelScope.launch {
                 accountCatalog.state.collect { catalog ->
@@ -159,10 +166,25 @@ class MapViewModel(
             }
             is MapAction.AdjustDebugRadius -> adjustDebugRadius(action.deltaMeters)
             is MapAction.SetDebugRangeShape -> setDebugRangeShape(action.shape)
-            MapAction.DebugCompleteSelectedLandmark -> mutableUiState.value.selectedLandmarkId?.let {
-                explorationProgressStore.markLandmarkCompleted(it)
+            MapAction.DebugCompleteSelectedLandmark -> mutableUiState.update {
+                it.copy(message = "模拟完成已停用，请通过真实打卡获得碎片。")
+            }
+            is MapAction.DismissCampusCelebration -> viewModelScope.launch {
+                try {
+                    explorationProgressStore.acknowledgeCampusCelebration(action.identity)
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    mutableUiState.update { it.copy(message = "通关提示保存失败，请稍后重试。") }
+                }
             }
         }
+    }
+
+    fun isCurrentCampusCompletion(state: com.bitse.geotreasure.core.model.CampusCompletionState): Boolean {
+        val current = accountSession?.context?.value ?: return false
+        return state.identity != null && state.identity == current.identity && !current.isBlocked &&
+            (current.canUseProtected || current.canReadCacheOffline)
     }
 
     private fun loadLandmarks() {

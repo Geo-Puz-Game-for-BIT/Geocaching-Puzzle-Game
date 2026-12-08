@@ -44,6 +44,7 @@ data class MapUiState(
     val debugAreaOverrides: Map<String, CheckInArea> = emptyMap(),
     val debugPointOverrides: Map<String, GeoPoint> = emptyMap(),
     val debugMoveSelected: Boolean = false,
+    val campusCompletion: com.bitse.geotreasure.core.model.CampusCompletionState = com.bitse.geotreasure.core.model.CampusCompletionState(),
 ) {
     val landmarksWithDebugOverrides: List<Landmark>
         get() = landmarks.map { landmark ->
@@ -100,6 +101,7 @@ sealed interface MapAction {
     data class AdjustDebugRadius(val deltaMeters: Double) : MapAction
     data class SetDebugRangeShape(val shape: DebugRangeShape) : MapAction
     data object DebugCompleteSelectedLandmark : MapAction
+    data class DismissCampusCelebration(val identity: com.bitse.geotreasure.core.account.AccountIdentity) : MapAction
 }
 
 sealed interface MapEffect {

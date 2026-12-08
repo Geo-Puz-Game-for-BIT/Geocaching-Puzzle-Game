@@ -99,7 +99,7 @@ fun DemoMapContent(
         // P01 迷雾 v4（E「连续云层·步行开雾」）：云纹 + 软件遮罩。
         // 演示地图静态不滑动，由投影合成地理锚定帧（锚点=投影原点，ppm 取画面尺寸/跨度）；
         // 演示路径 marker 由 Compose 画在本层之上，无需开小孔
-        if (!state.debugRevealAll) {
+        if (!state.debugRevealAll || state.schoolCompleted) {
             val demoGeoFrame = projection?.let { p ->
                 val position = p.position(p.originPoint)
                 FogGeoFrame(
@@ -123,6 +123,7 @@ fun DemoMapContent(
                 },
                 geoFrame = demoGeoFrame,
                 geoAnchor = projection?.originPoint,
+                schoolCompleted = state.schoolCompleted,
                 modifier = Modifier.fillMaxSize(),
             )
         }

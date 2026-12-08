@@ -138,6 +138,9 @@ fun MapScreen(
     onDebugPanelConsumed: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val completion = uiState.campusCompletion.takeIf { viewModel.isCurrentCampusCompletion(it) }
+        ?: com.bitse.geotreasure.core.model.CampusCompletionState()
+    val mapRender = uiState.renderState.copy(schoolCompleted = completion.isComplete)
     // 设置页「开发者调试」入口：外部请求到达时展开面板，并清除请求标志
     LaunchedEffect(openDebugPanel) {
         if (openDebugPanel && !uiState.debugPanelExpanded) {
@@ -228,6 +231,18 @@ fun MapScreen(
         }
     }
 
+    if (completion.celebrationPending && experienceState.account.canReadMap &&
+        experienceState.mapVisible && experienceState.foreground && foreground &&
+        !experienceState.businessBusy && !uiState.debugPanelExpanded) {
+        val acknowledge = { completion.identity?.let { viewModel.onAction(MapAction.DismissCampusCelebration(it)) }; Unit }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = acknowledge,
+            title = { Text("校园探索完成！") },
+            text = { Text("恭喜你集齐全部12块拼图，点亮了完整校园。感谢你用脚步发现校园的另一面。") },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = acknowledge) { Text("继续探索") } },
+        )
+    }
+
     // P01 原型结构：品牌头图 + 地图内容区 + 原型底卡 + 底部三 Tab（探索/拼图/我的）
     Column(Modifier.fillMaxSize()) {
     Box(Modifier.fillMaxWidth().weight(1f)) {
@@ -242,7 +257,7 @@ fun MapScreen(
             }
         } else if (shouldUseAmap) {
             AmapMapContent(
-                state = uiState.renderState.let { render ->
+                state = mapRender.let { render ->
                     val zone=if(experienceState.viewMode==CampusMapViewMode.OVERVIEW)null else experienceState.browsingZone
                     render.copy(landmarks=render.landmarks.filter { zone==null || it.campusZone==zone },
                         userLocation=render.userLocation)
@@ -267,23 +282,24 @@ fun MapScreen(
             )
             // P01 迷雾 v4（E「连续云层·步行开雾」）：云纹平铺 + 软件遮罩（校外恒1/校内0.35/
             // 羽化/揭雾），云场与遮罩锚定地理坐标（滑动/缩放跟随地图）；可见 marker 开小孔透出水滴
-            if (!uiState.renderState.debugRevealAll) {
+            if (!mapRender.debugRevealAll || mapRender.schoolCompleted) {
                 FogOverlay(
-                    landmarks = uiState.renderState.landmarks,
-                    completedLandmarkIds = uiState.renderState.completedLandmarkIds,
-                    exploredCenters = uiState.renderState.exploredCenters,
-                    liveScoutCenter = uiState.renderState.liveScoutCenter,
+                    landmarks = mapRender.landmarks,
+                    completedLandmarkIds = mapRender.completedLandmarkIds,
+                    exploredCenters = mapRender.exploredCenters,
+                    liveScoutCenter = mapRender.liveScoutCenter,
                     holeScreenPos = { landmark -> amapMarkerScreens[landmark.id] },
                     markerScreenPos = amapMarkerScreens.filterKeys { id ->
-                        id in uiState.renderState.visibleLandmarkIds
+                        id in mapRender.visibleLandmarkIds
                     },
                     geoFrame = amapFogFrame,
+                    schoolCompleted = mapRender.schoolCompleted,
                     modifier = Modifier.fillMaxSize(),
                 )
             }
         } else {
             DemoMapContent(
-                state = uiState.renderState,
+                state = mapRender,
                 onLandmarkSelected = { viewModel.onAction(MapAction.SelectLandmark(it)) },
             )
         }
@@ -610,9 +626,7 @@ private fun DeveloperMapDebugPanel(
                     OutlinedButton(onClick = { onAction(MapAction.SetDebugRangeShape(DebugRangeShape.RECTANGLE)) }) {
                         Text("矩形")
                     }
-                    OutlinedButton(onClick = { onAction(MapAction.DebugCompleteSelectedLandmark) }) {
-                        Text("完成地标")
-                    }
+                    Text("请通过真实打卡完成地标", style = MaterialTheme.typography.bodySmall)
                 }
             }
         }

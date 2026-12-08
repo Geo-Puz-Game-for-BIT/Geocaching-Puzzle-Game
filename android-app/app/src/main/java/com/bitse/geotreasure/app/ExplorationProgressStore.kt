@@ -4,9 +4,15 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.bitse.geotreasure.core.account.AccountSession
+import com.bitse.geotreasure.core.account.AccountIdentity
+import com.bitse.geotreasure.core.model.CampusCompletionState
+import com.bitse.geotreasure.core.model.CAMPUS_COMPLETION_VERSION
+import com.bitse.geotreasure.core.model.campusCompletionState
+import kotlinx.coroutines.flow.flowOf
 import com.bitse.geotreasure.core.model.LoadState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -17,6 +23,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -57,6 +64,40 @@ class ExplorationProgressStore(
         stringSetPreferencesKey("${scope(accountId)}completed_landmark_ids")
 
     private fun currentAccountId(): String? = accountSession.currentIdentity()?.accountId
+
+    private fun celebrationKey(accountId: String) =
+        booleanPreferencesKey("${scope(accountId)}celebration.$CAMPUS_COMPLETION_VERSION.acknowledged")
+
+    /** AI辅助：账号和进度在同一个流中映射，避免换号时复用上一账号的通关快照。 */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val campusCompletion: StateFlow<CampusCompletionState> = accountSession.context
+        .flatMapLatest { context ->
+            val identity = context.identity
+            if (identity == null || context.isBlocked ||
+                (!context.canUseProtected && !context.canReadCacheOffline)) {
+                flowOf(CampusCompletionState())
+            } else appContext.dataStore.data.map { prefs ->
+                campusCompletionState(identity,
+                    prefs[completedIdsKey(identity.accountId)] ?: emptySet(),
+                    prefs[celebrationKey(identity.accountId)] ?: false)
+            }.catch { error ->
+                if (error is CancellationException) throw error
+                emit(CampusCompletionState())
+            }
+        }.stateIn(scope, SharingStarted.Eagerly, CampusCompletionState())
+
+    suspend fun acknowledgeCampusCelebration(identity: AccountIdentity) {
+        appContext.dataStore.edit { prefs ->
+            val current = accountSession.context.value
+            if (current.identity == identity && !current.isBlocked &&
+                (current.canUseProtected || current.canReadCacheOffline)) {
+                val completed = prefs[completedIdsKey(identity.accountId)] ?: emptySet()
+                if (campusCompletionState(identity, completed, false).isComplete) {
+                    prefs[celebrationKey(identity.accountId)] = true
+                }
+            }
+        }
+    }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val completedLandmarkIds: StateFlow<Set<String>> = accountSession.context

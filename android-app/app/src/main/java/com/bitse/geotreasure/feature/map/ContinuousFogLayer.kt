@@ -78,6 +78,7 @@ internal fun ContinuousFogLayer(
     completedAreas: List<List<GeoPoint>>,
     modifier: Modifier = Modifier,
     markerCenters: Collection<Offset> = emptyList(),
+    schoolCompleted: Boolean = false,
 ) {
     val assets = LocalContext.current.assets
     val cloud by produceState<Bitmap?>(null, assets) {
@@ -92,6 +93,10 @@ internal fun ContinuousFogLayer(
         }
     }
     val anchor = frame?.anchor
+    val completionAlpha by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (schoolCompleted) 1f else 0f,
+        animationSpec = androidx.compose.animation.core.tween(900), label = "campusCompletionReveal",
+    )
     val boundary = remember(anchor, campusFences) {
         anchor?.let { buildBoundary(it, campusFences) }
     }
@@ -126,6 +131,14 @@ internal fun ContinuousFogLayer(
                 }
                 // 实时揭雾独立于校区遮罩：羽化圆可跨校界，校外临时可见、走过后由云场重新覆盖。
                 current?.let { drawLiveReveal(target, it) }
+                // AI辅助：只清除校园多边形内的雾，外围遮罩保持。
+                if (schoolCompleted && completionAlpha > 0f && boundary != null) {
+                    target.drawPath(boundary.path, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = android.graphics.Color.BLACK
+                        alpha = (completionAlpha * 255).toInt().coerceIn(0, 255)
+                        xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT)
+                    })
+                }
             target.restoreToCount(saved)
             if (markerCenters.isNotEmpty()) {
                 // 不限制校界：边界处地标两侧都可能有雾，开孔需跨校界才能让图标完整透出。

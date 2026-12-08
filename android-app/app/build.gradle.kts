@@ -42,8 +42,8 @@ android {
         applicationId = "com.bitse.geotreasure"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.1.0-integration-r6-20261208"
+        versionCode = 9
+        versionName = "0.1.0-r6-completion-20261208"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders["AMAP_API_KEY"] = amapApiKey
