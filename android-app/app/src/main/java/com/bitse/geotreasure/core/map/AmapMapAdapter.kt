@@ -511,9 +511,9 @@ internal class AmapMapAdapter(
         private const val ARTWORK_Z_INDEX = 0f
         private val SCOUT_STROKE_COLOR = 0xCC66D7B0.toInt()
         private val SCOUT_FILL_COLOR = 0x2266D7B0
-        private val SELECTED_STROKE_COLOR = 0xFFE07A23.toInt()
+        private val SELECTED_STROKE_COLOR = 0x00000000.toInt()
         private val DEFAULT_STROKE_COLOR = 0xAA1C7C54.toInt()
-        private const val SELECTED_FILL_COLOR = 0x22E07A23
+        private const val SELECTED_FILL_COLOR = 0x00000000
         private const val DEFAULT_FILL_COLOR = 0x161C7C54
     }
 }
